@@ -1,0 +1,32 @@
+Agisci come un esperto di Deep Learning applicato a serie storiche Spazio-Temporali e Meteorologia. Dobbiamo rifattorizzare il notebook "forecasting_meteorologico.ipynb" per trasformarlo da un modello baseline "giocattolo" (punto-punto isolato) a un vero framework di forecasting a lungo termine (Multi-Horizon Spatio-Temporal Forecasting).
+
+Mantenendo l'infrastruttura iniziale di caricamento dati (ERA5/Sintetici), modifica la pipeline dei dati e l'architettura in PyTorch secondo queste specifiche:
+
+1. PRESERVAZIONE DELLA STRUTTURA SPAZIALE:
+
+- Rimuovi completamente l'operazione `ds.stack(grid_cell=("lat", "lon"))`. Non dobbiamo appiattire lo spazio.
+- I tensori finali di input per la rete devono mantenere la struttura della griglia geografica. La shape richiesta per i dati scalati deve essere: (batch_size, timesteps, lat, lon, features).
+
+2. CONFIGURAZIONE LUNGO TERMINE (MULTI-HORIZON):
+
+- Imposta una variabile globale `FORECAST_HORIZON = 14` (o 30 giorni per il lungo termine).
+- Modifica la funzione `create_sliding_windows` in modo che il target `y` non sia più il passo t+1 (o il delta), ma l'intera sequenza futura di lunghezza pari a `FORECAST_HORIZON`.
+- La shape del target `y` deve diventare: (batch_size, FORECAST_HORIZON, lat, lon, targets) dove i target rimangono Temperatura e Precipitazioni.
+
+3. FEATURE ENGINEERING FISICO:
+
+- Nella cella di Feature Engineering, calcola e aggiungi al dataset le seguenti variabili:
+  - Umidità Relativa (RH): calcolata approssimativamente partendo da 'temperature' e 'dewpoint'.
+  - Wind Speed (Velocità del vento): calcolata come sqrt(wind_u^2 + wind_v^2).
+
+4. ARCHITETTURA MODELLO (ConvLSTM o ST-Network):
+
+- Sostituisci l'attuale `LSTMForecaster` (lineare) con una classe PyTorch adatta a dati spazio-temporali, ad esempio una `ConvLSTM` o una rete Encoder-Decoder basata su Convoluzioni 2D + LSTM.
+- Il modello deve accettare il tensore 5D di input, processare le feature nello spazio e nel tempo, e sputare in output il tensore delle predizioni per l'intero orizzonte temporale.
+
+5. PIPELINE DI SCALING E VALUTAZIONE:
+
+- Adatta il `StandardScaler` per lavorare su tensori multidimensionali (scalando le feature in modo indipendente ma preservando le dimensioni spaziali/temporali).
+- Aggiorna il loop di addestramento, le metriche di test (MAE/MSE) e le funzioni di plotting (sia la serie storica che il radar spaziale) per riflettere il fatto che ora stiamo predicendo una sequenza futura (es. mostra il plot del forecast a +7, +14 e +30 giorni invece che solo del giorno successivo).
+
+Procedi cella per cella o genera il codice per le sezioni 2, 3, 5 e 6 in modo pulito, modulare e ben commentato in italiano.
