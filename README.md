@@ -1,7 +1,5 @@
 # ML4ClimateChange — AI4WATER
 
-![banner](images/banner.png)
-
 Sistema di supporto decisionale per lo **stress idrico da caldo** nel bacino del Po,
 costruito su dati climatici reali **ERA5 (Copernicus CDS)**. Un unico progetto, **due
 moduli complementari**: dalla *previsione* del meteo all'*allerta* operativa.
