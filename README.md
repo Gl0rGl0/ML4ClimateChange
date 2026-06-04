@@ -25,10 +25,12 @@ probabilità di canicola e livello di allerta; i cerchietti neri sono le canicol
 ![livelli allerta](images/early_warning/heatwave_alert_levels.png)
 ![roc](images/early_warning/heatwave_roc_curve.png)
 
-Confronto modelli (test 2022-2023): la **LSTM** massimizza il recall (≈0.96, cattura
-quasi tutti gli eventi); i modelli scikit-learn sono più prudenti (precision alta).
-La scala di allerta risulta ben calibrata: la quota di eventi reali cresce
-da verde a rosso (0.00 → 0.44 → 0.80 → 0.90).
+Previsione a **+3 giorni** (early-warning vero, non persistenza), modelli **bilanciati**,
+con **tuning** (`GridSearchCV` su validation) e **calibrazione** delle probabilità
+(`CalibratedClassifierCV`). Confronto sul test 2022-2023: LogReg/SVM/LSTM raggiungono
+F1 ≈ 0.62 e ROC-AUC ≈ 0.95; il tuning recupera il Random Forest (F1 0.23 → 0.53). La
+scala di allerta è ben calibrata: la quota di eventi reali cresce da verde a rosso
+(0.00 → 0.41 → 0.67 → 0.77).
 
 ## Dati
 
