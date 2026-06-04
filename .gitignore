@@ -1,3 +1,4 @@
 *.nc
 !*sem*
 .venv
+__pycache__

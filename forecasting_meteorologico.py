@@ -347,9 +347,9 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"Hardware rilevato per l'addestramento: {device}")
 
 # --- CELL INDEX 15 ---
-# 1. Definizione della cella ConvGRU e dell'architettura Spazio-Temporale Convoluzionale
-# Riduce i parametri da 7 miliardi (con matrici dense giganti) a soli 66 mila (260 KB di RAM)
-# Questo permette l'esecuzione istantanea sia su CPU (Ryzen 5) che su GPU.
+# 1. Definizione dell'architettura Spazio-Temporale Autoregressiva (ConvGRU Encoder-Decoder)
+# Questo modello propaga esplicitamente l'informazione nello spazio e nel tempo giorno per giorno nel futuro,
+# permettendo di modellare il movimento (advezione) realistico delle ondate di calore e perturbazioni.
 
 class ConvGRUCell(nn.Module):
     def __init__(self, input_dim, hidden_dim, kernel_size=3):
@@ -361,8 +361,8 @@ class ConvGRUCell(nn.Module):
         self.conv_candidate = nn.Conv2d(input_dim + hidden_dim, hidden_dim, kernel_size, padding=self.padding)
         
     def forward(self, x, h):
-        # x shape: (batch, input_dim, H, W)
-        # h shape: (batch, hidden_dim, H, W)
+        # x: (batch, input_dim, H, W)
+        # h: (batch, hidden_dim, H, W)
         combined = torch.cat([x, h], dim=1)
         gates = self.conv_gates(combined)
         r_gate, z_gate = torch.chunk(gates, 2, dim=1)
@@ -382,48 +382,128 @@ class ConvGRU(nn.Module):
         self.hidden_dim = hidden_dim
         self.cell = ConvGRUCell(input_dim, hidden_dim, kernel_size)
         
-    def forward(self, x):
+    def forward(self, x, return_sequence=False):
         # x: (batch, timesteps, features, H, W)
         batch_size, timesteps, _, H, W = x.shape
         device = x.device
         h = torch.zeros(batch_size, self.hidden_dim, H, W, device=device)
         
+        outputs = []
         for t in range(timesteps):
             h = self.cell(x[:, t], h)
+            if return_sequence:
+                outputs.append(h)
+                
+        if return_sequence:
+            return torch.stack(outputs, dim=1), h
         return h
+
+class StackedConvGRU(nn.Module):
+    def __init__(self, in_dim, hidden_dims, kernel_size=3):
+        super(StackedConvGRU, self).__init__()
+        self.layers = nn.ModuleList()
+        for i in range(len(hidden_dims)):
+            layer_in_dim = in_dim if i == 0 else hidden_dims[i-1]
+            self.layers.append(ConvGRU(layer_in_dim, hidden_dims[i], kernel_size))
+            
+    def forward(self, x):
+        # x: (batch, timesteps, in_dim, H, W)
+        h_list = []
+        current_input = x
+        for i, layer in enumerate(self.layers):
+            if i < len(self.layers) - 1:
+                current_input, h = layer(current_input, return_sequence=True)
+            else:
+                h = layer(current_input, return_sequence=False)
+            h_list.append(h)
+        return h_list  # Restituisce lo stato finale per ciascun livello: [h_0, h_1, ...]
+
+class StackedConvGRUCell(nn.Module):
+    def __init__(self, input_dim, hidden_dims, kernel_size=3):
+        super(StackedConvGRUCell, self).__init__()
+        self.layers = nn.ModuleList()
+        for i in range(len(hidden_dims)):
+            layer_in_dim = input_dim if i == 0 else hidden_dims[i-1]
+            self.layers.append(ConvGRUCell(layer_in_dim, hidden_dims[i], kernel_size))
+            
+    def forward(self, x, states):
+        # x: (batch, input_dim, H, W)
+        # states: lista di stati nascosti di ciascun livello [h_0, h_1, ...]
+        new_states = []
+        current_input = x
+        for i, layer in enumerate(self.layers):
+            h_new = layer(current_input, states[i])
+            new_states.append(h_new)
+            current_input = h_new
+        return current_input, new_states
 
 class SpatioTemporalForecaster(nn.Module):
     def __init__(self, input_dim, hidden_dim, output_dim, forecast_horizon):
         super(SpatioTemporalForecaster, self).__init__()
         self.forecast_horizon = forecast_horizon
-        self.hidden_dim = hidden_dim
+        self.output_dim = output_dim
         
-        # Spatial Encoder
-        self.enc_cnn = nn.Sequential(
-            nn.Conv2d(input_dim, hidden_dim, kernel_size=3, padding=1),
-            nn.ReLU()
-        )
+        # Gestione di hidden_dim singolo intero o lista di interi
+        if isinstance(hidden_dim, int):
+            self.hidden_dims = [hidden_dim]
+        else:
+            self.hidden_dims = list(hidden_dim)
+            
+        # Spatial Encoder CNN: se più livelli, crea una CNN a più strati (Opzione A)
+        enc_cnn_layers = []
+        in_c = input_dim
+        for h_dim in self.hidden_dims:
+            enc_cnn_layers.append(nn.Conv2d(in_c, h_dim, kernel_size=3, padding=1))
+            enc_cnn_layers.append(nn.ReLU())
+            in_c = h_dim
+        self.enc_cnn = nn.Sequential(*enc_cnn_layers)
         
-        # Temporal ConvGRU
-        self.conv_gru = ConvGRU(hidden_dim, hidden_dim, kernel_size=3)
+        # Temporal Encoder: Stacked ConvGRU spaziale che riassume lo storico (Opzione B)
+        self.enc_gru = StackedConvGRU(self.hidden_dims[-1], self.hidden_dims, kernel_size=3)
         
-        # Decoder convoluzionale (mappa i canali nascosti direttamente a tutti i target e orizzonti temporali)
-        # Questo elimina del tutto la necessità di layer lineari densi giganti
-        self.dec_cnn = nn.Conv2d(hidden_dim, output_dim * forecast_horizon, kernel_size=3, padding=1)
+        # Temporal Decoder: Stacked ConvGRUCell che propaga lo stato nel futuro giorno per giorno (Opzione B)
+        self.dec_cell = StackedConvGRUCell(output_dim, self.hidden_dims, kernel_size=3)
+        
+        # Spatial Decoder Output: CNN che ricostruisce i target dall'ultimo livello nascosto
+        self.dec_output_conv = nn.Conv2d(self.hidden_dims[-1], output_dim, kernel_size=3, padding=1)
         
     def forward(self, x):
-        # x: (batch_size, timesteps, lat, lon, features)
+        # x shape: (batch_size, timesteps, lat, lon, features)
         batch_size, timesteps, lat, lon, features = x.shape
-        x = x.permute(0, 1, 4, 2, 3) # (B, T, C, H, W)
+        device = x.device
         
+        # Trasponiamo a (B, T, C, H, W)
+        x = x.permute(0, 1, 4, 2, 3)
+        
+        # ENCODER
         x_flat = x.reshape(batch_size * timesteps, features, lat, lon)
         spatial_feats = self.enc_cnn(x_flat)
-        spatial_feats = spatial_feats.reshape(batch_size, timesteps, self.hidden_dim, lat, lon)
+        spatial_feats = spatial_feats.reshape(batch_size, timesteps, self.hidden_dims[-1], lat, lon)
         
-        h_final = self.conv_gru(spatial_feats)
+        # Otteniamo la lista degli stati iniziali per ciascun livello del decoder
+        states = self.enc_gru(spatial_feats)  # Lista di tensori: [h_0, h_1, ...]
         
-        dec_out = self.dec_cnn(h_final)
-        preds = dec_out.reshape(batch_size, self.forecast_horizon, 2, lat, lon)
+        # L'input iniziale per il decoder è l'ultimo frame noto dei target (Temperatura e Precipitazioni a tempo t)
+        dec_input = x[:, -1, :self.output_dim, :, :]
+        
+        preds_list = []
+        
+        # DECODER AUTOREGRESSIVO
+        for d in range(self.forecast_horizon):
+            # La cella del decoder aggiorna gli stati spaziali basandosi sulla predizione precedente
+            dec_out, states = self.dec_cell(dec_input, states)
+            
+            # Genera la predizione per il giorno d
+            pred = self.dec_output_conv(dec_out)  # (batch_size, output_dim, lat, lon)
+            preds_list.append(pred)
+            
+            # Autoregressione
+            dec_input = pred.detach() if not self.training else pred
+            
+        # Stack lungo l'orizzonte temporale futuro: (batch_size, forecast_horizon, output_dim, lat, lon)
+        preds = torch.stack(preds_list, dim=1)
+        
+        # Riposizioniamo le dimensioni: (batch_size, forecast_horizon, lat, lon, targets)
         preds = preds.permute(0, 1, 3, 4, 2)
         return preds
 
@@ -478,13 +558,12 @@ model = SpatioTemporalForecaster(
     forecast_horizon=FORECAST_HORIZON
 ).to(device)
 
-# Inizializzazione del bias dell'ultimo layer sulla media reale per velocizzare la convergenza
+# Inizializzazione del bias dell'ultimo layer convoluzionale sulla media fisica reale
 mean_temp_train = y_train[..., 0].mean()
 mean_precip_train = y_train[..., 1].mean()
 with torch.no_grad():
-    for d in range(FORECAST_HORIZON):
-        model.dec_cnn.bias[2 * d] = float(mean_temp_train)
-        model.dec_cnn.bias[2 * d + 1] = float(mean_precip_train)
+    model.dec_output_conv.bias[0] = float(mean_temp_train)
+    model.dec_output_conv.bias[1] = float(mean_precip_train)
 
 criterion = nn.MSELoss()  # MSE Loss velocizza la convergenza della temperatura assoluta
 optimizer = torch.optim.Adam(model.parameters(), lr=0.002, weight_decay=1e-5)  # LR aumentato a 0.002
