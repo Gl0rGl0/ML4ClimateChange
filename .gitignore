@@ -1,3 +1,7 @@
 *.nc
-!*sem*
-.venv
+# eccezione: il dataset arricchito (piccolo, 403K) e' versionato per riproducibilita'
+!data/era5_daily_enriched_2018_2023.nc
+.venv/
+.DS_Store
+__pycache__/
+.claude/
