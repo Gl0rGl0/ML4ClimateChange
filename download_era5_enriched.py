@@ -1,24 +1,31 @@
 """
-Scaricatore ERA5 GIORNALIERO ARRICCHITO (Fase B) - daily statistics.
+Scaricatore ERA5 GIORNALIERO ARRICCHITO - daily statistics (Copernicus CDS).
 
-Scarica piu' variabili e piu' anni per la detection arricchita delle ondate di
-calore: temperatura max/min/media, dewpoint, vento (u,v) e pressione.
+Scarica le feature per la detection delle ondate di calore: temperatura max/min/media
+e dewpoint. Una richiesta per (variabile, anno) -> sempre sotto il limite di costo CDS.
+Riprendibile (salta i chunk gia' presenti). Alla fine unisce tutto in un unico file.
 
-Strategia: una richiesta per (variabile, anno) -> 1 variabile x 1 anno e' sempre
-ben sotto il limite di costo del CDS. Riprendibile (salta i chunk gia presenti).
-Alla fine unisce tutto in un unico file con nomi di variabile "amichevoli".
+Esempi:
+  # finestra "demo" usata dal notebook (default)
+  python download_era5_enriched.py
+
+  # finestra "test vero" per una valutazione robusta sul Po (75 anni -> centinaia di eventi)
+  python download_era5_enriched.py --start 1950 --end 2024
+  # -> produce data/era5_daily_enriched_1950_2024.nc
+  #    (poi nel notebook punta `enriched_file` a questo file)
+
+Nota: e' LUNGO (4 variabili x N anni richieste in coda al CDS) ma riprendibile:
+se si interrompe, rilancialo e riparte dai chunk mancanti.
 """
 import os
 import glob
+import argparse
 import xarray as xr
 from ecmwf.datastores import Client
 
 COLLECTION = "derived-era5-single-levels-daily-statistics"
-AREA = [46.0, 9.0, 45.0, 10.0]  # N, W, S, E
-YEARS = [str(y) for y in range(2018, 2024)]  # 2018-2023
 
 # (nome amichevole, variabile CDS, var interna, statistica)
-# Feature essenziali per le ondate di calore (vento e pressione esclusi).
 JOBS = [
     ("tmax",     "2m_temperature",          "t2m", "daily_maximum"),
     ("tmin",     "2m_temperature",          "t2m", "daily_minimum"),
@@ -26,11 +33,8 @@ JOBS = [
     ("dewpoint", "2m_dewpoint_temperature", "d2m", "daily_mean"),
 ]
 
-CHUNK_DIR = "./data/enriched_chunks"
-OUT_FILE = "./data/era5_daily_enriched_2018_2023.nc"
 
-
-def build_request(cds_var, stat, year):
+def build_request(cds_var, stat, year, area):
     return {
         "product_type": ["reanalysis"],
         "variable": [cds_var],
@@ -40,7 +44,7 @@ def build_request(cds_var, stat, year):
         "daily_statistic": stat,
         "time_zone": "utc+00:00",
         "frequency": "1_hourly",
-        "area": AREA,
+        "area": area,
         "data_format": "netcdf",
         "download_format": "unarchived",
     }
@@ -51,37 +55,51 @@ def tname(ds):
 
 
 def main():
-    os.makedirs(CHUNK_DIR, exist_ok=True)
+    ap = argparse.ArgumentParser(description="Download ERA5 daily enriched (heatwave features).")
+    ap.add_argument("--start", type=int, default=2018, help="anno iniziale (default 2018)")
+    ap.add_argument("--end", type=int, default=2023, help="anno finale incluso (default 2023)")
+    ap.add_argument("--area", type=float, nargs=4, metavar=("N", "W", "S", "E"),
+                    default=[46.0, 9.0, 45.0, 10.0], help="bounding box N W S E (default: Po)")
+    ap.add_argument("--out", default=None, help="file di output (default: auto in ./data/)")
+    ap.add_argument("--chunk-dir", default="./data/enriched_chunks", help="cartella dei chunk")
+    args = ap.parse_args()
+
+    years = [str(y) for y in range(args.start, args.end + 1)]
+    out_file = args.out or f"./data/era5_daily_enriched_{args.start}_{args.end}.nc"
+    os.makedirs(args.chunk_dir, exist_ok=True)
     client = Client()
+    print(f"Periodo {args.start}-{args.end} ({len(years)} anni) | area {args.area} -> {out_file}")
+    print(f"Richieste totali: {len(JOBS) * len(years)} (riprendibile).", flush=True)
 
     # 1) Download per (job, anno)
     for name, cds_var, ivar, stat in JOBS:
-        for year in YEARS:
-            path = f"{CHUNK_DIR}/{name}_{year}.nc"
+        for year in years:
+            path = f"{args.chunk_dir}/{name}_{year}.nc"
             if os.path.exists(path) and os.path.getsize(path) > 0:
                 print(f"[{name} {year}] gia presente, salto.", flush=True)
                 continue
             print(f"[{name} {year}] richiesta in coda al CDS...", flush=True)
-            client.retrieve(COLLECTION, build_request(cds_var, stat, year), target=path)
+            client.retrieve(COLLECTION, build_request(cds_var, stat, year, args.area), target=path)
             print(f"[{name} {year}] scaricato.", flush=True)
 
     # 2) Concatena per variabile e unisci in un unico Dataset
     merged = None
     for name, cds_var, ivar, stat in JOBS:
-        parts = sorted(glob.glob(f"{CHUNK_DIR}/{name}_*.nc"))
+        parts = sorted(glob.glob(f"{args.chunk_dir}/{name}_*.nc"))
+        # tieni solo gli anni richiesti in questa run
+        parts = [p for p in parts if any(f"{name}_{y}.nc" in p for y in years)]
         if not parts:
             print(f"[{name}] nessun chunk, salto.", flush=True)
             continue
         dss = [xr.open_dataset(p) for p in parts]
         tn = tname(dss[0])
-        da = xr.concat(dss, dim=tn).sortby(tn)[ivar]
-        da = da.rename(name)
+        da = xr.concat(dss, dim=tn).sortby(tn)[ivar].rename(name)
         merged = da.to_dataset() if merged is None else merged.assign({name: da})
         for d in dss:
             d.close()
 
-    merged.to_netcdf(OUT_FILE)
-    print(f"\nFile finale: {OUT_FILE}", flush=True)
+    merged.to_netcdf(out_file)
+    print(f"\nFile finale: {out_file}", flush=True)
     print("Variabili:", list(merged.data_vars), "| dims:", dict(merged.sizes), flush=True)
 
 
