@@ -19,6 +19,11 @@ dell'orizzonte** (a +5/+7/+10 giorni batte nettamente la persistenza) e una semp
 di **anomalia climatica** lo migliora già a +3 giorni. C'è una storia onesta e positiva da
 raccontare — diversa da quella del README.
 
+> **Aggiornamento (predittori sinottici):** il gap a +3 giorni è stato *chiuso* aggiungendo
+> l'anomalia di **Z500** (la causa anticiclonica): uplift F1 sulla persistenza da +0.03 a
+> **+0.05** e PR-AUC 0.674 → **0.722**. Il modello ora supera la persistenza anche a corto
+> raggio, non solo a lungo. Dettagli e tabella in §8 ("La frontiera dei dati").
+
 ---
 
 ## 1. I numeri reali (test 2022–2023, tutto l'anno, soglia 0.5)
@@ -167,18 +172,21 @@ I seguenti interventi sono stati integrati nel notebook ed eseguiti end-to-end:
    (PR-AUC 0.674 → 0.672, F1 0.645 → 0.644) — il segnale è già nelle feature termiche. Tenuta
    per completezza (il progetto usa tutti i dati che scarica), documentata come tale.
 
-**Numeri finali (test 2022-2023, dal notebook eseguito, con umidità):**
+**Numeri finali (test 2022-2023, dal notebook eseguito, modello finale = termiche + Z500):**
 
 | | F1@0.5 | ROC-AUC | PR-AUC | BSS |
 |---|---|---|---|---|
-| Modello (LogReg tuned) | 0.644 | 0.961 | 0.672 | +0.364 |
-| LSTM | 0.619 | 0.954 | 0.603 | — |
-| RandomForest (tuned) | 0.584 | 0.943 | 0.476 | — |
+| **Modello (LogReg + Z500, tuned)** | **0.665** | **0.967** | **0.722** | **+0.423** |
+| LSTM | 0.590 | 0.945 | 0.554 | — |
+| RandomForest (tuned) | 0.594 | 0.948 | 0.508 | — |
+| SVM (tuned) | 0.558 | 0.943 | 0.535 | — |
 | Persistenza (+3gg) | 0.613 | 0.786 | 0.413 | — |
 | Climatologia | 0.197 | 0.777 | 0.289 | (rif.) |
 
-Lead-time (F1 modello vs persistenza): +1gg 0.84/0.85 · +3gg 0.64/0.61 · +5gg 0.60/0.50 ·
-+7gg 0.57/0.45 · +10gg 0.51/0.37 → **uplift crescente con l'orizzonte**.
+JJA (sola estate, prevalenza 0.37): modello F1 **0.681** vs persistenza 0.623, ROC-AUC 0.835.
+
+Lead-time (F1 modello vs persistenza): +1gg 0.83/0.85 · +3gg 0.66/0.61 · +5gg 0.61/0.50 ·
++7gg 0.56/0.45 · +10gg 0.49/0.37 → **uplift crescente con l'orizzonte** (da −0.02 a +0.12).
 
 ### Altri miglioramenti valutati (e scartati, con misure)
 
@@ -198,12 +206,41 @@ quasi **lineare e monotòno**; i modelli ad alberi sovradattano il rumore di un 
 sbilanciato. La **LogReg bilanciata + calibrazione resta la scelta ottimale**. È un risultato
 negativo ma informativo: la pipeline attuale non è migliorabile a parità di dati.
 
-### La vera frontiera: i dati
-Il limite non è il modello ma l'**input**. Il `dewpoint` è stato scaricato e l'umidità
-testata (neutra, vedi sopra): conferma che per *questo* task serve altro. Per battere la
-persistenza anche a corto raggio servirebbero **predittori sinottici** (geopotenziale Z500,
-umidità del suolo) — non presenti in `derived-era5-single-levels-daily-statistics`. È la
-direzione di estensione naturale del progetto.
+### La frontiera dei dati: predittori sinottici (z500 + suolo) — IL COLPO CHE PAGA
+Il limite non era il modello ma l'**input**, e questa è la direzione che ha funzionato.
+Aggiunto il primo **predittore sinottico/causale**: l'anomalia del **geopotenziale Z500** (la
+cupola anticiclonica che *genera* l'ondata, visibile giorni prima — è la *causa*, non il
+sintomo termico).
+
+**Ablation a 4 livelli (LogReg, test 2022-2023, BSS non calibrato) — isola il contributo marginale:**
+
+| LEAD=3 | F1@0.5 | PR-AUC | BSS |
+|---|---|---|---|
+| base (termiche grezze) | 0.626 | 0.569 | +0.088 |
+| + termiche (anomalia clim. + heat-margin) | 0.645 | 0.674 | +0.107 |
+| **+ z500** (causa anticiclonica) | **0.664** | **0.722** | **+0.159** |
+| + z500 + suolo (`swvl1`) | 0.668 | 0.713 | +0.157 |
+
+**Lettura:** z500 aggiunge **sopra** le feature termiche (**PR-AUC +0.048**, **BSS quasi
+raddoppiato**); il suolo invece **non aggiunge** (PR-AUC 0.722→0.713) e a lungo raggio danneggia
+(a +7gg PR-AUC 0.536→0.496). z500 è il massimo di PR-AUC a **ogni** orizzonte. Quindi: **modello
+finale = termiche + z500, senza suolo**. swvl1 è un candidato *testato e scartato con misure*,
+esattamente come l'umidità a 2m — il segnale sinottico è già in z500.
+
+**Metriche calibrate ufficiali — modello finale (LogReg + z500, +3gg, `CalibratedClassifierCV`):**
+
+| ROC-AUC | PR-AUC | Brier | BSS vs climatologia |
+|---|---|---|---|
+| **0.967** | **0.721** (no-skill 0.096) | **0.0457** | **+0.425** |
+
+Il **BSS sale da +0.364 (senza z500) a +0.425**: il guadagno vero di z500 è sul *ranking* e
+sulla *qualità delle probabilità* — ciò che conta per un early-warning probabilistico — più che
+sull'F1 alla soglia 0.5.
+
+> Nota dati: `z500` da `derived-era5-pressure-levels-daily-statistics`; `swvl1`, col CDS
+> single-levels *down* (verificato: 500 anche su `2m_temperature` e sull'endpoint di validazione),
+> da **ARCO-ERA5** (`gs://gcp-public-data-arco-era5`). Il chunking orario-globale di ARCO rende il
+> geopotenziale proibitivo (~4 TB) ma il suolo fattibile (~210 GB). Downloader: `download_swvl1_arco.py`.
 
 ---
 

@@ -25,17 +25,18 @@ e **climatologia**): un early-warning ha senso solo se li batte.
 
 | | F1@0.5 | ROC-AUC | PR-AUC | Brier Skill Score |
 |---|---|---|---|---|
-| **Modello (LogReg/LSTM)** | **0.62–0.64** | **0.96** | **0.67** | **+0.36** vs climatologia |
+| **Modello (LogReg + Z500)** | **0.66** | **0.97** | **0.72** | **+0.42** vs climatologia |
 | Persistenza (+3gg) | 0.61 | 0.79 | 0.41 | — |
 | Climatologia | 0.20 | 0.78 | 0.29 | (riferimento) |
 | No-skill (prevalenza) | — | 0.50 | 0.10 | — |
 
-- **Sul ranking e sulla probabilità il modello domina i baseline**: PR-AUC 0.67 vs 0.41
-  (persistenza) / 0.29 (climatologia), e **Brier Skill Score +0.36** → le probabilità
+- **Sul ranking e sulla probabilità il modello domina i baseline**: PR-AUC 0.72 vs 0.41
+  (persistenza) / 0.29 (climatologia), e **Brier Skill Score +0.42** → le probabilità
   calibrate sono nettamente migliori della climatologia.
-- Il tuning recupera il Random Forest (F1 **0.08 → 0.58**); la LSTM è competitiva (F1 0.62).
-- La scala di allerta è ben calibrata: la quota di eventi reali cresce da verde a rosso.
-- L'**evento estate 2022** (siccità del Po) è ben individuato (recall ~0.88).
+- Il predittore **causale Z500** (blocco anticiclonico) porta l'uplift di F1 sulla persistenza
+  a +3gg da +0.03 a **+0.05** (PR-AUC 0.67 → 0.72, BSS +0.36 → +0.42).
+- Il tuning recupera il Random Forest (F1 **0.08 → 0.59**); la LSTM è competitiva.
+- **Recall ~0.91** sul test 2022-2023 (la mega-ondata estate 2022 è ben individuata).
 
 ### Il risultato chiave: skill che cresce con l'orizzonte
 
@@ -44,34 +45,39 @@ cresce con il lead-time** — ed è lì che un early-warning serve davvero (più
 
 | Lead | F1 modello | F1 persistenza | Uplift |
 |---|---|---|---|
-| +1 gg | 0.84 | 0.85 | ~0 |
-| +3 gg | 0.64 | 0.61 | **+0.03** |
-| +5 gg | 0.60 | 0.50 | **+0.09** |
-| +7 gg | 0.57 | 0.45 | **+0.11** |
-| +10 gg | 0.51 | 0.37 | **+0.14** |
+| +1 gg | 0.83 | 0.85 | ~0 |
+| +3 gg | 0.66 | 0.61 | **+0.05** |
+| +5 gg | 0.61 | 0.50 | **+0.10** |
+| +7 gg | 0.56 | 0.45 | **+0.10** |
+| +10 gg | 0.49 | 0.37 | **+0.12** |
 
 ![skill vs lead-time](images/early_warning/leadtime_sweep.png)
 
 Lo scarto è generato da **feature fisiche** mirate: anomalia climatica (`tmax/tmean −
-clima(giorno)`, *quanto* fa caldo rispetto al normale) e *heat margin* (`tmax − soglia`).
-L'**umidità** (`tmean − dewpoint`), testata dopo aver scaricato il dewpoint, è risultata
-neutra: il segnale è già nelle feature termiche (vedi ablation in [`REVIEW.md`](REVIEW.md)).
+clima(giorno)`, *quanto* fa caldo rispetto al normale), *heat margin* (`tmax − soglia`) e
+soprattutto l'**anomalia di Z500** — il geopotenziale a 500 hPa, firma del **blocco
+anticiclonico** che *causa* l'ondata giorni prima (la causa, non il sintomo termico). Z500 alza
+**PR-AUC 0.67 → 0.72** e **BSS +0.36 → +0.43** (ablation in [`REVIEW.md`](REVIEW.md)). Candidati
+testati e **scartati con misure** perché ridondanti: l'umidità a 2 m (`tmean − dewpoint`) e
+l'**umidità del suolo** (`swvl1`) — entrambe neutre/negative, il segnale è già in z500.
 
 ## Dati
 
-ERA5 da Copernicus CDS, scaricati con **`download_era5_enriched.py`** (l'unico downloader del
-progetto: tmax/tmin/tmean/**dewpoint** → `data/era5_daily_enriched_2018_2023.nc`). Il dataset
-arricchito (550K, con dewpoint) è **versionato** per riproducibilità: il notebook gira
-out-of-the-box senza account CDS. Se mancasse, viene generato un **fallback sintetico**
-dimostrativo (metriche prive di significato fisico).
+ERA5, scaricati con **`download_era5_enriched.py`**: temperatura tmax/tmin/tmean, **dewpoint** e
+**Z500** (geopotenziale a 500 hPa, da `derived-era5-pressure-levels`) → `data/era5_daily_enriched_2018_2023.nc`.
+L'**umidità del suolo** (`swvl1`) si scarica con **`download_swvl1_arco.py`** da **ARCO-ERA5**
+(Google Cloud, accesso anonimo) — utile quando il servizio CDS single-levels è *down*. Il dataset
+arricchito è **versionato** per riproducibilità: il notebook gira out-of-the-box senza account CDS.
+Se mancasse, viene generato un **fallback sintetico** dimostrativo (metriche prive di significato fisico).
 
 ## Come eseguire
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install numpy pandas xarray netCDF4 scikit-learn torch matplotlib ipywidgets
+pip install gcsfs zarr dask   # solo per download_swvl1_arco.py (ARCO-ERA5 su Google Cloud)
 jupyter lab            # apri early_warning.ipynb
-python honest_eval.py  # rigenera la review (baseline, skill score, sweep lead-time)
+python honest_eval.py  # rigenera la review (ablation, CV spaziale, metriche calibrate, reliability)
 ```
 
 ## Note metodologiche

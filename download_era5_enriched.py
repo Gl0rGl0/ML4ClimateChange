@@ -1,12 +1,20 @@
 """
 Scaricatore ERA5 GIORNALIERO ARRICCHITO - daily statistics (Copernicus CDS).
 
-Scarica le feature per la detection delle ondate di calore: temperatura max/min/media
-e dewpoint. Una richiesta per (variabile, anno) -> sempre sotto il limite di costo CDS.
+Scarica le feature per la previsione delle ondate di calore. Due famiglie:
+  - sintomi termici (single-levels): tmax/tmin/tmean, dewpoint;
+  - PREDITTORI SINOTTICI/causali, ortogonali alla temperatura:
+      * umidita' del suolo (volumetric_soil_water_layer_1) - memoria fisica: suolo secco
+        -> il caldo si auto-amplifica; informazione che le finestre di sola T non hanno;
+      * Z500 (geopotenziale a 500 hPa, pressure-levels) - firma dei blocchi anticiclonici
+        che CAUSANO le ondate giorni prima; predittore causale, non sintomo.
+Servono a battere la persistenza anche a corto raggio (vedi REVIEW.md, "La vera frontiera").
+
+Una richiesta per (variabile, anno) -> sempre sotto il limite di costo CDS.
 Riprendibile (salta i chunk gia' presenti). Alla fine unisce tutto in un unico file.
 
 Esempi:
-  # finestra "demo" usata dal notebook (default)
+  # finestra "demo" usata dal notebook (default) - aggiunge swvl1+z500 al file esistente
   python download_era5_enriched.py
 
   # finestra "test vero" per una valutazione robusta sul Po (75 anni -> centinaia di eventi)
@@ -14,7 +22,7 @@ Esempi:
   # -> produce data/era5_daily_enriched_1950_2024.nc
   #    (poi nel notebook punta `enriched_file` a questo file)
 
-Nota: e' LUNGO (4 variabili x N anni richieste in coda al CDS) ma riprendibile:
+Nota: e' LUNGO (6 variabili x N anni richieste in coda al CDS) ma riprendibile:
 se si interrompe, rilancialo e riparte dai chunk mancanti.
 """
 import os
@@ -23,19 +31,24 @@ import argparse
 import xarray as xr
 from ecmwf.datastores import Client
 
-COLLECTION = "derived-era5-single-levels-daily-statistics"
+SL = "derived-era5-single-levels-daily-statistics"
+PL = "derived-era5-pressure-levels-daily-statistics"
 
-# (nome amichevole, variabile CDS, var interna, statistica)
+# (nome amichevole, collection, variabile CDS, var interna, statistica, extra-params)
 JOBS = [
-    ("tmax",     "2m_temperature",          "t2m", "daily_maximum"),
-    ("tmin",     "2m_temperature",          "t2m", "daily_minimum"),
-    ("tmean",    "2m_temperature",          "t2m", "daily_mean"),
-    ("dewpoint", "2m_dewpoint_temperature", "d2m", "daily_mean"),
+    ("tmax",     SL, "2m_temperature",                "t2m",   "daily_maximum", {}),
+    ("tmin",     SL, "2m_temperature",                "t2m",   "daily_minimum", {}),
+    ("tmean",    SL, "2m_temperature",                "t2m",   "daily_mean",    {}),
+    ("dewpoint", SL, "2m_dewpoint_temperature",       "d2m",   "daily_mean",    {}),
+    # z500 PRIMA di swvl1: confermata valida, cosi' la munizione causale arriva subito
+    # anche se la richiesta del suolo dovesse di nuovo incappare nei 500 del CDS.
+    ("z500",     PL, "geopotential",                  "z",     "daily_mean",    {"pressure_level": ["500"]}),
+    ("swvl1",    SL, "volumetric_soil_water_layer_1", "swvl1", "daily_mean",    {}),
 ]
 
 
-def build_request(cds_var, stat, year, area):
-    return {
+def build_request(cds_var, stat, year, area, extra):
+    req = {
         "product_type": ["reanalysis"],
         "variable": [cds_var],
         "year": [year],
@@ -48,6 +61,8 @@ def build_request(cds_var, stat, year, area):
         "data_format": "netcdf",
         "download_format": "unarchived",
     }
+    req.update(extra)
+    return req
 
 
 def tname(ds):
@@ -72,19 +87,19 @@ def main():
     print(f"Richieste totali: {len(JOBS) * len(years)} (riprendibile).", flush=True)
 
     # 1) Download per (job, anno)
-    for name, cds_var, ivar, stat in JOBS:
+    for name, collection, cds_var, ivar, stat, extra in JOBS:
         for year in years:
             path = f"{args.chunk_dir}/{name}_{year}.nc"
             if os.path.exists(path) and os.path.getsize(path) > 0:
                 print(f"[{name} {year}] gia presente, salto.", flush=True)
                 continue
             print(f"[{name} {year}] richiesta in coda al CDS...", flush=True)
-            client.retrieve(COLLECTION, build_request(cds_var, stat, year, args.area), target=path)
+            client.retrieve(collection, build_request(cds_var, stat, year, args.area, extra), target=path)
             print(f"[{name} {year}] scaricato.", flush=True)
 
     # 2) Concatena per variabile e unisci in un unico Dataset
     merged = None
-    for name, cds_var, ivar, stat in JOBS:
+    for name, collection, cds_var, ivar, stat, extra in JOBS:
         parts = sorted(glob.glob(f"{args.chunk_dir}/{name}_*.nc"))
         # tieni solo gli anni richiesti in questa run
         parts = [p for p in parts if any(f"{name}_{y}.nc" in p for y in years)]
@@ -94,6 +109,9 @@ def main():
         dss = [xr.open_dataset(p) for p in parts]
         tn = tname(dss[0])
         da = xr.concat(dss, dim=tn).sortby(tn)[ivar].rename(name)
+        # Z500 arriva con la dim pressure_level (size 1): la collassiamo
+        if "pressure_level" in da.dims:
+            da = da.isel(pressure_level=0, drop=True)
         merged = da.to_dataset() if merged is None else merged.assign({name: da})
         for d in dss:
             d.close()
