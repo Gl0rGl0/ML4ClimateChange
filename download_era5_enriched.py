@@ -17,9 +17,10 @@ Esempi:
   # finestra "demo" usata dal notebook (default) - aggiunge swvl1+z500 al file esistente
   python download_era5_enriched.py
 
-  # finestra "test vero" per una valutazione robusta sul Po (75 anni -> centinaia di eventi)
-  python download_era5_enriched.py --start 1950 --end 2024
-  # -> produce data/era5_daily_enriched_1950_2024.nc
+  # finestra "test vero" per una valutazione robusta sul Po (75 anni -> centinaia di eventi),
+  # SNELLA: solo le 4 variabili usate dal modello finale (no dewpoint/swvl1, testati-neutri)
+  python download_era5_enriched.py --start 1950 --end 2024 --vars tmax tmin tmean z500
+  # -> produce data/era5_daily_enriched_1950_2024.nc (~7 MB su disco)
   #    (poi nel notebook punta `enriched_file` a questo file)
 
 Nota: e' LUNGO (6 variabili x N anni richieste in coda al CDS) ma riprendibile:
@@ -77,17 +78,26 @@ def main():
                     default=[46.0, 9.0, 45.0, 10.0], help="bounding box N W S E (default: Po)")
     ap.add_argument("--out", default=None, help="file di output (default: auto in ./data/)")
     ap.add_argument("--chunk-dir", default="./data/enriched_chunks", help="cartella dei chunk")
+    ap.add_argument("--vars", nargs="+", default=None, metavar="NOME",
+                    help="sottoinsieme di variabili (default: tutte). Per il modello finale su "
+                         "tante annate bastano le 4 usate: --vars tmax tmin tmean z500 "
+                         "(dewpoint e swvl1 sono testati-neutri, esclusi dal modello).")
     args = ap.parse_args()
 
+    jobs = [j for j in JOBS if not args.vars or j[0] in args.vars]
+    if not jobs:
+        raise SystemExit("Nessuna variabile valida in --vars. Disponibili: %s"
+                         % ", ".join(j[0] for j in JOBS))
     years = [str(y) for y in range(args.start, args.end + 1)]
     out_file = args.out or f"./data/era5_daily_enriched_{args.start}_{args.end}.nc"
     os.makedirs(args.chunk_dir, exist_ok=True)
     client = Client()
     print(f"Periodo {args.start}-{args.end} ({len(years)} anni) | area {args.area} -> {out_file}")
-    print(f"Richieste totali: {len(JOBS) * len(years)} (riprendibile).", flush=True)
+    print(f"Variabili: {[j[0] for j in jobs]} | richieste: {len(jobs) * len(years)} (riprendibile).",
+          flush=True)
 
     # 1) Download per (job, anno)
-    for name, collection, cds_var, ivar, stat, extra in JOBS:
+    for name, collection, cds_var, ivar, stat, extra in jobs:
         for year in years:
             path = f"{args.chunk_dir}/{name}_{year}.nc"
             if os.path.exists(path) and os.path.getsize(path) > 0:
@@ -99,7 +109,7 @@ def main():
 
     # 2) Concatena per variabile e unisci in un unico Dataset
     merged = None
-    for name, collection, cds_var, ivar, stat, extra in JOBS:
+    for name, collection, cds_var, ivar, stat, extra in jobs:
         parts = sorted(glob.glob(f"{args.chunk_dir}/{name}_*.nc"))
         # tieni solo gli anni richiesti in questa run
         parts = [p for p in parts if any(f"{name}_{y}.nc" in p for y in years)]
