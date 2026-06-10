@@ -240,8 +240,11 @@ def main():
     print("Modello = migliore per PR-AUC. BSS su prob. NON calibrate (la calibrazione lo alza).")
     print("+termiche = anomalia tmax/tmean + heat-margin; +z500 = anomalia geopotenziale (causa")
     print("anticiclonica); +suolo = + deficit idrico (swvl1). Isola il contributo MARGINALE di ognuno.\n")
-    configs = [("base", False, ()), ("+termiche", True, ()),
-               ("+z500", True, ("z500",)), ("+z500+suolo", True, ("z500", "swvl1"))]
+    configs = [("base", False, ()), ("+termiche", True, ())]
+    if D["have_z500"]:
+        configs.append(("+z500", True, ("z500",)))
+        if D["have_swvl1"]:
+            configs.append(("+z500+suolo", True, ("z500", "swvl1")))
     for L in args.leads:
         for label, extra, syn_vars in configs:
             (Xtr, ytr, _, _), (Xte, yte, tte, _) = make_windows(D, L, extra, syn_vars)
@@ -287,8 +290,9 @@ def main():
     brier = brier_score_loss(yte, sc)
     bss = 1 - brier / brier_score_loss(yte, climatology_proba(D, tte))
     test_years = D["times"].year.values[tte]
-    print("LEAD=3, test %d-%d, LogReg+z500 CALIBRATA (numeri ufficiali per README/REVIEW):"
-          % (test_years.min(), test_years.max()))
+    model_label = "LogReg+z500" if D["have_z500"] else "LogReg (termiche, senza z500)"
+    print("LEAD=3, test %d-%d, %s CALIBRATA (numeri ufficiali per README/REVIEW):"
+          % (test_years.min(), test_years.max(), model_label))
     print("  F1@0.5    = %.3f   (precision %.3f / recall %.3f)" % (
         f1_score(yte, yhat, zero_division=0),
         precision_score(yte, yhat, zero_division=0), recall_score(yte, yhat, zero_division=0)))
