@@ -28,6 +28,8 @@ se si interrompe, rilancialo e riparte dai chunk mancanti.
 """
 import os
 import glob
+import json
+import time
 import argparse
 import xarray as xr
 from ecmwf.datastores import Client
@@ -70,6 +72,84 @@ def tname(ds):
     return "valid_time" if "valid_time" in ds.coords else "time"
 
 
+def chunk_ready(path):
+    return os.path.exists(path) and os.path.getsize(path) > 0
+
+
+def download_pool(client, todo, inflight_max, state_path):
+    """Tiene fino a `inflight_max` richieste in coda al CDS contemporaneamente.
+
+    Il collo di bottiglia e' l'attesa in coda (~15-30 min a richiesta), non la banda:
+    con N richieste in volo il tempo totale scende di ~N volte. I request_id vengono
+    salvati in `state_path` cosi' un riavvio si riaggancia alle richieste gia' in coda
+    invece di risottometterle. Il download scrive su `.part` e poi rinomina (atomico):
+    nessun altro processo puo' scambiare un file a meta' per un chunk completo.
+    """
+    state = {}
+    if os.path.exists(state_path):
+        with open(state_path) as f:
+            state = json.load(f)
+
+    def save_state():
+        with open(state_path, "w") as f:
+            json.dump(state, f, indent=1)
+
+    todo_dict = {key: (path, collection, req) for key, path, collection, req in todo}
+    inflight = {}  # key -> Remote
+
+    # riaggancio alle richieste sopravvissute a un run precedente
+    for key in list(state.keys()):
+        if key not in todo_dict:
+            state.pop(key)
+            continue
+        try:
+            r = client.get_remote(state[key])
+            inflight[key] = r
+            print(f"[{key}] riagganciato a richiesta gia' in coda ({state[key]}).", flush=True)
+        except Exception:
+            state.pop(key)
+    save_state()
+
+    pending = [k for k in todo_dict if k not in inflight]
+    done = 0
+    total = len(todo_dict)
+    while pending or inflight:
+        while pending and len(inflight) < inflight_max:
+            key = pending.pop(0)
+            path, collection, req = todo_dict[key]
+            r = client.submit(collection, req)
+            inflight[key] = r
+            state[key] = r.request_id
+            save_state()
+            print(f"[{key}] in coda al CDS ({len(inflight)} in volo).", flush=True)
+        time.sleep(15)
+        for key in list(inflight.keys()):
+            r = inflight[key]
+            path = todo_dict[key][0]
+            try:
+                if not r.results_ready:
+                    continue
+                r.download(target=path + ".part")
+                os.replace(path + ".part", path)
+                try:
+                    r.delete()
+                except Exception:
+                    pass
+            except Exception as e:
+                msg = str(e).splitlines()[-1] if str(e) else repr(e)
+                print(f"[{key}] ERRORE ({msg}): rimetto in coda.", flush=True)
+                inflight.pop(key)
+                state.pop(key, None)
+                save_state()
+                pending.append(key)
+                continue
+            inflight.pop(key)
+            state.pop(key, None)
+            save_state()
+            done += 1
+            print(f"[{key}] scaricato ({done}/{total}).", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Download ERA5 daily enriched (heatwave features).")
     ap.add_argument("--start", type=int, default=2018, help="anno iniziale (default 2018)")
@@ -82,6 +162,13 @@ def main():
                     help="sottoinsieme di variabili (default: tutte). Per il modello finale su "
                          "tante annate bastano le 4 usate: --vars tmax tmin tmean z500 "
                          "(dewpoint e swvl1 sono testati-neutri, esclusi dal modello).")
+    ap.add_argument("--inflight", type=int, default=1,
+                    help="quante richieste tenere in coda al CDS in parallelo (default 1 = "
+                         "comportamento storico sequenziale). Il tempo e' quasi tutto attesa "
+                         "in coda, quindi 6-8 accelera di ~6-8 volte.")
+    ap.add_argument("--no-merge", action="store_true",
+                    help="solo download dei chunk, senza file finale (utile per run paralleli "
+                         "su sottoinsiemi di variabili).")
     args = ap.parse_args()
 
     jobs = [j for j in JOBS if not args.vars or j[0] in args.vars]
@@ -96,16 +183,24 @@ def main():
     print(f"Variabili: {[j[0] for j in jobs]} | richieste: {len(jobs) * len(years)} (riprendibile).",
           flush=True)
 
-    # 1) Download per (job, anno)
+    # 1) Download per (job, anno) — pool di richieste parallele (vedi download_pool)
+    todo = []
     for name, collection, cds_var, ivar, stat, extra in jobs:
         for year in years:
             path = f"{args.chunk_dir}/{name}_{year}.nc"
-            if os.path.exists(path) and os.path.getsize(path) > 0:
-                print(f"[{name} {year}] gia presente, salto.", flush=True)
+            if chunk_ready(path):
                 continue
-            print(f"[{name} {year}] richiesta in coda al CDS...", flush=True)
-            client.retrieve(collection, build_request(cds_var, stat, year, args.area, extra), target=path)
-            print(f"[{name} {year}] scaricato.", flush=True)
+            todo.append((f"{name} {year}", path, collection,
+                         build_request(cds_var, stat, year, args.area, extra)))
+    print(f"Chunk gia' presenti: {len(jobs) * len(years) - len(todo)} | da scaricare: {len(todo)}",
+          flush=True)
+    if todo:
+        download_pool(client, todo, args.inflight,
+                      os.path.join(args.chunk_dir, "_requests.json"))
+
+    if args.no_merge:
+        print("\n--no-merge: salto la fusione finale.", flush=True)
+        return
 
     # 2) Concatena per variabile e unisci in un unico Dataset
     merged = None
