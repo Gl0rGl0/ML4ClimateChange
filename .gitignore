@@ -1,3 +1,4 @@
 *daily*.nc
 *weather*.nc
 .venv
+results_local/*
