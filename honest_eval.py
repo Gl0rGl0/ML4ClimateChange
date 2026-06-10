@@ -11,8 +11,14 @@ skill-vs-lead-time. Per non duplicare, questo script tiene solo cio' che il note
   3. RELIABILITY diagram del modello calibrato.
 
 Uso:  .venv/bin/python honest_eval.py
+      # default = finestra demo 2018-2023, identico allo storico
+
+      # valutazione robusta sul file 75 anni (train 1950-2010 / val 2011-2017 / test 2018-2024)
+      .venv/bin/python honest_eval.py --data data/era5_daily_enriched_1950_2024.nc \
+          --train-end 2010 --val-end 2017 --bootstrap 1000 --leads 3
 """
 import os
+import argparse
 import warnings
 import numpy as np
 import pandas as pd
@@ -36,13 +42,15 @@ DATA = "./data/era5_daily_enriched_2018_2023.nc"
 IMAGES = os.path.join(".", "images", "early_warning")
 os.makedirs(IMAGES, exist_ok=True)
 LOOK_BACK = 7
+# Oltre questa taglia di train la SVM (O(n^2)) diventa proibitiva: la saltiamo con nota.
+SVM_MAX_TRAIN = 50_000
 
 
 # --------------------------------------------------------------------------------------
 # Caricamento dati + labeling (identico al notebook)
 # --------------------------------------------------------------------------------------
-def load_data():
-    ds = xr.open_dataset(DATA)
+def load_data(data=DATA, train_end=2020, val_end=2021):
+    ds = xr.open_dataset(data)
     ren = {}
     if "valid_time" in ds.coords: ren["valid_time"] = "time"
     if "latitude" in ds.coords:   ren["latitude"] = "lat"
@@ -67,8 +75,8 @@ def load_data():
     swvl1 = arr("swvl1") if have_swvl1 else None
 
     years = times.year.values
-    split_train = int((years <= 2020).sum())
-    split_val = int((years <= 2021).sum())
+    split_train = int((years <= train_end).sum())
+    split_val = int((years <= val_end).sum())
     n_times, n_cells = tmax.shape
 
     threshold = np.percentile(tmax[:split_train], 90, axis=0)
@@ -150,8 +158,10 @@ def fit_models(Xtr, ytr):
                                      class_weight="balanced", random_state=42),
         "RandomForest": RandomForestClassifier(n_estimators=200, class_weight="balanced",
                                                random_state=42, n_jobs=-1),
-        "SVM": SVC(gamma="scale", probability=True, class_weight="balanced", random_state=42),
     }
+    if len(Xtr) <= SVM_MAX_TRAIN:
+        models["SVM"] = SVC(gamma="scale", probability=True, class_weight="balanced",
+                            random_state=42)
     for m in models.values():
         m.fit(Xtr, ytr)
     return models
@@ -172,13 +182,48 @@ def climatology_proba(D, t_idx):
     return rate[doy_all[t_idx]]
 
 
+def bootstrap_ci(yte, sc, tte, D, n_boot, seed=42):
+    """CI 95% bootstrap a blocchi per ANNO: i giorni vicini sono autocorrelati, il
+    resampling i.i.d. dei singoli giorni darebbe intervalli irrealisticamente stretti."""
+    yrs = D["times"].year.values[tte]
+    uniq = np.unique(yrs)
+    rng = np.random.RandomState(seed)
+    clim = climatology_proba(D, tte)
+    stats = {"F1": [], "PR-AUC": [], "ROC-AUC": [], "BSS": []}
+    for _ in range(n_boot):
+        pick = rng.choice(uniq, size=len(uniq), replace=True)
+        idx = np.concatenate([np.where(yrs == y)[0] for y in pick])
+        yb, sb, cb = yte[idx], sc[idx], clim[idx]
+        if yb.sum() in (0, len(yb)):
+            continue  # campione degenerato (nessun evento o tutti eventi)
+        stats["F1"].append(f1_score(yb, (sb >= 0.5).astype(int), zero_division=0))
+        stats["PR-AUC"].append(average_precision_score(yb, sb))
+        stats["ROC-AUC"].append(roc_auc_score(yb, sb))
+        stats["BSS"].append(1 - brier_score_loss(yb, sb) / brier_score_loss(yb, cb))
+    return {k: (float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5)))
+            for k, v in stats.items() if v}
+
+
 def section(title):
     print("\n" + "=" * 78 + "\n" + title + "\n" + "=" * 78)
 
 
 # --------------------------------------------------------------------------------------
 def main():
-    D = load_data()
+    ap = argparse.ArgumentParser(description="Evidenze oneste (ablation, CV spaziale, calibrazione).")
+    ap.add_argument("--data", default=DATA, help=f"file NetCDF di input (default: {DATA})")
+    ap.add_argument("--train-end", type=int, default=2020,
+                    help="ultimo anno di TRAIN incluso (default 2020)")
+    ap.add_argument("--val-end", type=int, default=2021,
+                    help="ultimo anno di VALIDATION incluso (default 2021); il test e' il resto")
+    ap.add_argument("--bootstrap", type=int, default=0, metavar="N",
+                    help="N repliche bootstrap (blocchi per anno) per i CI 95%% delle metriche "
+                         "finali (default 0 = disattivo)")
+    ap.add_argument("--leads", type=int, nargs="+", default=[3, 5, 7],
+                    help="lead time per l'ablation (default 3 5 7); su dataset grandi --leads 3")
+    args = ap.parse_args()
+
+    D = load_data(args.data, args.train_end, args.val_end)
     section("0. DATI")
     print("Griglia: %d celle (5x5 su 1deg) | giorni: %d (%s -> %s)" % (
         D["n_cells"], D["n_times"], D["times"].min().date(), D["times"].max().date()))
@@ -197,7 +242,7 @@ def main():
     print("anticiclonica); +suolo = + deficit idrico (swvl1). Isola il contributo MARGINALE di ognuno.\n")
     configs = [("base", False, ()), ("+termiche", True, ()),
                ("+z500", True, ("z500",)), ("+z500+suolo", True, ("z500", "swvl1"))]
-    for L in [3, 5, 7]:
+    for L in args.leads:
         for label, extra, syn_vars in configs:
             (Xtr, ytr, _, _), (Xte, yte, tte, _) = make_windows(D, L, extra, syn_vars)
             scl = StandardScaler().fit(Xtr)
@@ -241,7 +286,9 @@ def main():
     yhat = (sc >= 0.5).astype(int)
     brier = brier_score_loss(yte, sc)
     bss = 1 - brier / brier_score_loss(yte, climatology_proba(D, tte))
-    print("LEAD=3, test 2022-2023, LogReg+z500 CALIBRATA (numeri ufficiali per README/REVIEW):")
+    test_years = D["times"].year.values[tte]
+    print("LEAD=3, test %d-%d, LogReg+z500 CALIBRATA (numeri ufficiali per README/REVIEW):"
+          % (test_years.min(), test_years.max()))
     print("  F1@0.5    = %.3f   (precision %.3f / recall %.3f)" % (
         f1_score(yte, yhat, zero_division=0),
         precision_score(yte, yhat, zero_division=0), recall_score(yte, yhat, zero_division=0)))
@@ -250,6 +297,16 @@ def main():
         average_precision_score(yte, sc), yte.mean()))
     print("  Brier     = %.4f" % brier)
     print("  BSS (vs climatologia) = %+.3f" % bss)
+
+    if args.bootstrap > 0:
+        n_test_years = len(np.unique(test_years))
+        print("\n  CI 95%% bootstrap (%d repliche, blocchi per anno su %d anni di test):"
+              % (args.bootstrap, n_test_years))
+        for k, (lo, hi) in bootstrap_ci(yte, sc, tte, D, args.bootstrap).items():
+            print("    %-8s [%.3f, %.3f]" % (k, lo, hi))
+        if n_test_years < 5:
+            print("    NB: con %d soli anni di test i blocchi sono pochi e i CI poco affidabili."
+                  % n_test_years)
 
     bins = np.linspace(0, 1, 11)
     idx = np.digitize(sc, bins) - 1
