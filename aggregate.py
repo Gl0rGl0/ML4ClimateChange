@@ -137,6 +137,7 @@ def main():
     parser.add_argument("start_year", type=int, nargs="?", help="Anno di inizio")
     parser.add_argument("end_year", type=int, nargs="?", help="Anno di fine")
     parser.add_argument("--no-mean", action="store_true", help="Aggrega senza calcolare le medie giornaliere (risoluzione temporale originale)")
+    parser.add_argument("-y", "--yes", action="store_true", help="Sovrascrivi il file di output se esiste già senza chiedere conferma")
     args = parser.parse_args()
 
     if args.start_year is None or args.end_year is None:
@@ -146,6 +147,7 @@ def main():
             end_year = int(input("Inserisci l'anno di fine: "))
             no_mean_input = input("Vuoi aggregare senza medie giornaliere (mantenendo la risoluzione originale)? (y/n) [Default: n]: ").strip().lower()
             no_mean = no_mean_input == 'y'
+            yes_overwrite = False
         except ValueError:
             print("Errore: inserire valori validi.")
             sys.exit(1)
@@ -153,6 +155,7 @@ def main():
         start_year = args.start_year
         end_year = args.end_year
         no_mean = args.no_mean
+        yes_overwrite = args.yes
 
     if start_year > end_year:
         print("Errore: l'anno di inizio deve essere minore o uguale all'anno di fine.")
@@ -174,7 +177,7 @@ def main():
     output_path = os.path.join(DATA_DIR, output_filename)
 
     # Check if output file already exists
-    if os.path.exists(output_path):
+    if os.path.exists(output_path) and not yes_overwrite:
         print(f"\n[ATTENZIONE] Il file di output '{output_filename}' esiste già.")
         try:
             overwrite = input("Vuoi sovrascriverlo? (y/n): ").strip().lower()
