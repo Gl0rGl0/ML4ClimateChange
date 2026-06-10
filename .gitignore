@@ -2,3 +2,4 @@
 !*sem*
 .venv
 __pycache__
+results_local/*

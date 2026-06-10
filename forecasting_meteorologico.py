@@ -816,3 +816,30 @@ if 'ipykernel' in sys.modules:
     except Exception as e:
         print("Impossibile visualizzare il player HTML5 nel notebook:", e)
 
+# --- SALVATAGGIO DEI RISULTATI PER INFERENZA/PLOTTING LOCALE ---
+print("\n" + "=" * 60)
+print("SALVATAGGIO DEI RISULTATI PER PLOTTING/INFERENZA LOCALE")
+print("=" * 60)
+
+output_dir = "./results_local"
+os.makedirs(output_dir, exist_ok=True)
+
+# 1. Approccio Leggero (Solo plotting e metriche senza caricare PyTorch in locale)
+np.save(f"{output_dir}/y_test.npy", y_test)
+np.save(f"{output_dir}/y_pred_lstm.npy", y_pred_lstm)
+np.save(f"{output_dir}/y_pred_ridge.npy", y_pred_ridge)
+np.save(f"{output_dir}/predictions_future.npy", predictions_future)
+np.save(f"{output_dir}/lats.npy", lats)
+np.save(f"{output_dir}/lons.npy", lons)
+
+# 2. Approccio Completo (Pesi del modello + Scaler per inferenza personalizzata in locale)
+torch.save(model.state_dict(), f"{output_dir}/spatiotemporal_model.pth")
+import pickle
+with open(f"{output_dir}/scaler.pkl", "wb") as f:
+    pickle.dump(scaler, f)
+np.save(f"{output_dir}/X_test_scaled.npy", X_test_scaled_5d)
+np.save(f"{output_dir}/last_sequence.npy", last_sequence)
+
+print(f"[OK] Tutti i file sono stati salvati nella cartella: {output_dir}/")
+print("Puoi scaricare questa cartella sul tuo computer locale per visualizzare o ricalcolare i risultati.")
+
