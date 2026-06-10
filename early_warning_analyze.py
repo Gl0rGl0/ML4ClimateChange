@@ -175,8 +175,11 @@ def main():
     # ==========================================
     # 2. CONFRONTO PERFORMANCE SUL TEST SET (SOGLIA DEFAULT 0.5)
     # ==========================================
+    test_years_all = times[t_test]
+    min_test_yr = test_years_all.year.min()
+    max_test_yr = test_years_all.year.max()
     print("\n" + "=" * 60)
-    print("=== CONFRONTO MODELLI SUL TEST 2022-2023 (SOGLIA 0.5) ===")
+    print(f"=== CONFRONTO MODELLI SUL TEST {min_test_yr}-{max_test_yr} (SOGLIA 0.5) ===")
     print("=" * 60)
     print("  %-13s  P      R      F1     ROC-AUC" % "modello")
     
@@ -250,7 +253,7 @@ def main():
     p_op, r_op, f_op, auc_op = calculate_metrics(y_test, y_pred_op, op_scores_test)
     f05_op = fbeta_score(y_test, y_pred_op, beta=0.5)
 
-    print(f"\nRisultati sul Test Set (2022-2023) per il modello calibrato '{op_name}':")
+    print(f"\nRisultati sul Test Set ({min_test_yr}-{max_test_yr}) per il modello calibrato '{op_name}':")
     print(f"  - Alla soglia di default (0.5):")
     print(f"      Precision: {p_def:.3f} | Recall: {r_def:.3f} | F1: {f_def:.3f}")
     print(f"  - Alla soglia operativa ({operating_threshold:.3f}):")
@@ -431,7 +434,7 @@ def main():
     plt.figure(figsize=(8, 5))
     plt.plot(leads, model_f1_lead, "o-", linewidth=2, label="LogReg (Modello)")
     plt.plot(leads, persist_f1_lead, "s--", linewidth=2, label="Persistenza (Baseline)")
-    plt.xlabel("lead time (giorni)"); plt.ylabel("F1 (test 2022-2023)")
+    plt.xlabel("lead time (giorni)"); plt.ylabel(f"F1 (test {min_test_yr}-{max_test_yr})")
     plt.title("Skill vs lead-time: il valore del modello cresce con l'orizzonte")
     plt.legend(); plt.grid(True)
     save_fig("leadtime_sweep")
