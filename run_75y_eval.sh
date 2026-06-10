@@ -36,6 +36,6 @@ echo "[$(date '+%F %T')] merge..."
 
 echo "[$(date '+%F %T')] merge fatto: valutazione (train 1950-2010 / val 2011-2017 / test 2018-2024)..."
 .venv/bin/python -u honest_eval.py --data data/era5_daily_enriched_1950_2024.nc \
-    --train-end 2010 --val-end 2017 --bootstrap 1000 --leads 3
+    --train-end 2010 --val-end 2017 --bootstrap 1000 --leads 3 --img-suffix _75y
 
 echo "[$(date '+%F %T')] FATTO. Risultati qui sopra e reliability in images/early_warning/."

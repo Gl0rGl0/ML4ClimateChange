@@ -221,6 +221,9 @@ def main():
                          "finali (default 0 = disattivo)")
     ap.add_argument("--leads", type=int, nargs="+", default=[3, 5, 7],
                     help="lead time per l'ablation (default 3 5 7); su dataset grandi --leads 3")
+    ap.add_argument("--img-suffix", default="",
+                    help="suffisso per le immagini (es. _75y): evita di sovrascrivere "
+                         "reliability.png del demo citato da README/REVIEW")
     args = ap.parse_args()
 
     D = load_data(args.data, args.train_end, args.val_end)
@@ -324,8 +327,9 @@ def main():
     ax.plot(xs, ys, "o-", label="LogReg+z500 calibrato")
     ax.set_xlabel("probabilita' predetta"); ax.set_ylabel("frequenza reale")
     ax.set_title("Reliability diagram (test 2022-2023)"); ax.legend(); ax.grid(True)
-    fig.tight_layout(); fig.savefig(os.path.join(IMAGES, "reliability.png"), dpi=150)
-    print("  -> reliability salvato in images/early_warning/reliability.png")
+    img = f"reliability{args.img_suffix}.png"
+    fig.tight_layout(); fig.savefig(os.path.join(IMAGES, img), dpi=150)
+    print(f"  -> reliability salvato in images/early_warning/{img}")
 
     section("FATTO")
 
