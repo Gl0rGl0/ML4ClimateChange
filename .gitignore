@@ -14,3 +14,4 @@ data/enriched_chunks/
 data/om_cache/
 
 results_local/*
+results_early_warning/*
