@@ -240,7 +240,7 @@ sull'F1 alla soglia 0.5.
 > Nota dati: `z500` da `derived-era5-pressure-levels-daily-statistics`; `swvl1`, col CDS
 > single-levels *down* (verificato: 500 anche su `2m_temperature` e sull'endpoint di validazione),
 > da **ARCO-ERA5** (`gs://gcp-public-data-arco-era5`). Il chunking orario-globale di ARCO rende il
-> geopotenziale proibitivo (~4 TB) ma il suolo fattibile (~210 GB). Downloader: `download_swvl1_arco.py`.
+> geopotenziale proibitivo (~4 TB) ma il suolo fattibile (~210 GB).
 
 ---
 
