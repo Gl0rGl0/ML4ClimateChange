@@ -2,3 +2,5 @@
 *weather*.nc
 .venv
 results_local/*
+__pycache__
+code

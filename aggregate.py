@@ -253,12 +253,23 @@ def main():
             else:
                 ds_daily = ds_mean
 
+            if "t2m" in ds.data_vars:
+                # Tmax/Tmin giornaliere: necessarie per la definizione di ondata di calore
+                # (nota: da dati 6-orari sono max/min di 4 campioni, non il vero estremo orario)
+                print("Calcolo di Tmax/Tmin giornaliere...")
+                ds_daily["t2m_max"] = ds["t2m"].resample(time="1D").max()
+                ds_daily["t2m_min"] = ds["t2m"].resample(time="1D").min()
+
         # Build output dataset with conversions and rename to daily standard names
         print("Applicazione delle conversioni di unità...")
         data_vars = {}
 
         if "t2m" in ds_daily.data_vars:
             data_vars["temperature"] = (ds_daily["t2m"] - 273.15).astype("float32")
+        if "t2m_max" in ds_daily.data_vars:
+            data_vars["temperature_max"] = (ds_daily["t2m_max"] - 273.15).astype("float32")
+        if "t2m_min" in ds_daily.data_vars:
+            data_vars["temperature_min"] = (ds_daily["t2m_min"] - 273.15).astype("float32")
         if "tp" in ds_daily.data_vars:
             # Convert meters to mm
             data_vars["precipitation"] = (ds_daily["tp"] * 1000.0).astype("float32")

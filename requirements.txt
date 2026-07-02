@@ -1,0 +1,9 @@
+cdsapi
+xarray
+netcdf4
+h5netcdf
+pandas
+numpy
+matplotlib
+cartopy
+scikit-learn
