@@ -71,24 +71,26 @@ Per seguire in diretta:  `tail -f ~/cesari/ml4climate/logs/download.log`
 
 ## 3. Metterci mano (avviare / riprendere / fermare)
 
-Il download gira **in background con `nohup`** (tmux/screen non sono installati sul cluster) e
-sopravvive alla disconnessione SSH. È **resumabile**: al rilancio salta i file già scaricati.
+Girano **due processi in parallelo su due account CDS distinti** (~2× la velocità):
+**A** = anni recenti (account in `~/.cdsapirc`, log `download.log`) · **B** = anni vecchi
+1988→1950 (2º account in `cds_B.rc`, log `download_B.log`). Entrambi in `nohup` (tmux/screen
+assenti), sopravvivono alla disconnessione, **resumabili** (saltano i file già scaricati).
 
 ```bash
 cd ~/cesari/ml4climate
 
-# AVVIARE / RIPRENDERE
+# RILANCIARE A (anni recenti)
 nohup ~/cesari/venv/bin/python download_capitanata.py > logs/download.log 2>&1 &
 
+# RILANCIARE B (anni vecchi, 2º account — legge la key da cds_B.rc)
+bash avvio_B.sh
+
 # GUARDARE
-tail -f logs/download.log      # in diretta
-bash dl_status.sh              # stato + percentuale
+bash dl_status.sh              # stato + % (mostra entrambi i processi)
+tail -f logs/download.log     # A in diretta;  logs/download_B.log per B
 
-# FERMARE
-pkill -f download_capitanata
-
-# solo alcuni anni (es. tappare un buco):
-nohup ~/cesari/venv/bin/python download_capitanata.py 1984 1985 > logs/download.log 2>&1 &
+# FERMARE tutto:   pkill -f download_capitanata
+# Fermare solo uno: kill <PID>   (PID da: pgrep -af download_capitanata)
 ```
 
 Se un anno fallisce (rete/coda), **non è un problema**: perde solo quel file e lo riprende al

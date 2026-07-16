@@ -7,7 +7,8 @@
 set -u
 
 DIR="${DL_DIR:-$HOME/cesari/ml4climate/data/gargano}"
-LOG="${DL_LOG:-$HOME/cesari/ml4climate/logs/download.log}"
+LOG="${DL_LOG:-$HOME/cesari/ml4climate/logs/download.log}"      # processo A (account 1, anni recenti)
+LOGB="${DL_LOGB:-$HOME/cesari/ml4climate/logs/download_B.log}"  # processo B (account 2, anni vecchi)
 Y0=1950; Y1=2024
 STATS=(maximum minimum mean)
 
@@ -17,10 +18,11 @@ have=$(ls "$DIR"/era5land_capitanata_t2m_*.nc 2>/dev/null | wc -l | tr -d ' ')
 [ "$total" -gt 0 ] && pct=$(( have * 100 / total )) || pct=0
 
 echo "================ Download ERA5-Land Capitanata (1950-2024) ================"
-if pgrep -af "download_capitanata" >/dev/null 2>&1; then
-  echo "processo   : IN CORSO"
+np=$(pgrep -f "download_capitanata" 2>/dev/null | wc -l | tr -d ' ')
+if [ "$np" -gt 0 ]; then
+  echo "processi   : $np attivi (2 = A recente + B vecchio, in parallelo su 2 account CDS)"
 else
-  echo "processo   : fermo (rilancia per riprendere: vedi CLUSTER.md)"
+  echo "processi   : fermi (rilancia per riprendere: vedi CLUSTER.md)"
 fi
 
 # barra [####........] NN%
@@ -47,6 +49,8 @@ else
   echo "mancanti   : 0  -> COMPLETO"
 fi
 
-echo "-- ultime righe log --"
-tail -n 3 "$LOG" 2>/dev/null || echo "  (nessun log $LOG)"
+echo "-- A (download.log) --"
+tail -n 2 "$LOG" 2>/dev/null || echo "  (nessun log)"
+echo "-- B (download_B.log) --"
+tail -n 2 "$LOGB" 2>/dev/null || echo "  (B non attivo)"
 echo "=========================================================================="
