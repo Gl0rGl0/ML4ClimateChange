@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML4ClimateChange - Mappa Dati Multipli</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent: #0284c7;
+            --border-color: rgba(0, 0, 0, 0.1);
+            
+            /* Colori specifici per i box */
+            --color-target: #ef4444; /* Rosso */
+            --color-land: #0ea5e9; /* Azzurro */
+            --color-synoptic: #eab308; /* Giallo Senape */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        #map {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .leaflet-control-zoom a {
+            background-color: var(--panel-bg) !important;
+            color: var(--text-main) !important;
+            border: 1px solid var(--border-color) !important;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 420px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .info-panel h1 {
+            margin: 0 0 8px 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .info-panel h2 {
+            margin: 0 0 16px 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .info-panel p {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            color: #334155;
+        }
+
+        .legend-item {
+            margin-bottom: 12px;
+            background: rgba(0,0,0,0.02);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .legend-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        .legend-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: 24px;
+            line-height: 1.4;
+        }
+
+        .layer-switcher {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            gap: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .layer-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        .layer-btn:hover {
+            color: var(--text-main);
+            background: rgba(0,0,0,0.05);
+        }
+        .layer-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        
+        #btn-zoom-out {
+            width: 100%;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        #btn-zoom-out:hover {
+            background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <div class="layer-switcher">
+        <button class="layer-btn active" onclick="setBasemap('street')">Mappa Base</button>
+        <button class="layer-btn" onclick="setBasemap('satellite')">Satellite</button>
+    </div>
+
+    <div class="info-panel">
+        <h1>ML4ClimateChange</h1>
+        <h2>Stream di Dati: Gargano & Europa</h2>
+        <p>Il progetto per la Puglia integra dati su due scale diverse: micro-locale per le temperature e macro-scala per le cause (anticicloni).</p>
+        
+        <div class="legend-item">
+            <div class="legend-title">
+                <div class="legend-color" style="border: 2px solid var(--color-target); background: rgba(239, 68, 68, 0.1);"></div>
+                <span>Target: GARGANO_BOX</span>
+            </div>
+            <div class="legend-desc">
+                (41°N-42.5°N, 15°E-16.5°E)<br>
+                Sub-box per i calcoli delle etichette "Ondata di Calore". La griglia visibile mostra i 256 nodi ERA5-Land (risoluzione 0.1°).
+            </div>
+        </div>
+
+        <div class="legend-item">
+            <div class="legend-title">
+                <div class="legend-color" style="border: 2px dashed var(--color-land);"></div>
+                <span>Download Termiche: Capitanata</span>
+            </div>
+            <div class="legend-desc">
+                (40°N-43°N, 14°E-17.5°E)<br>
+                Area scaricata da <code>download_capitanata.py</code> / <code>download_gargano.py</code>. Dataset ERA5-Land (risoluzione 0.1°).
+            </div>
+        </div>
+
+        <div class="legend-item">
+            <div class="legend-title">
+                <div class="legend-color" style="border: 2px dashed var(--color-synoptic);"></div>
+                <span>Download Z500: Sinottico Europa</span>
+            </div>
+            <div class="legend-desc">
+                (32°N-55°N, 5°W-28°E)<br>
+                Area scaricata da <code>download_z500.py</code>. Cattura la "firma" dell'anticiclone. Dataset ERA5 (risoluzione 0.25°).
+            </div>
+        </div>
+        
+        <button id="btn-zoom-out" onclick="map.fitBounds(synopticBounds, {padding:[20,20]})">Vedi Vista Sinottica Z500</button>
+        <button id="btn-zoom-out" onclick="map.fitBounds(downloadBounds, {padding:[20,20]})">Vedi Vista Gargano</button>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        const map = L.map('map', {
+            zoomControl: false
+        }).setView([41.5, 15.5], 7);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const basemaps = {
+            street: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            }),
+            satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri'
+            })
+        };
+
+        basemaps.street.addTo(map);
+
+        function setBasemap(type) {
+            document.querySelectorAll('.layer-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            Object.values(basemaps).forEach(layer => map.removeLayer(layer));
+            basemaps[type].addTo(map);
+        }
+
+        // 1) Bounding Box Sinottico Z500 (32°N-55°N, -5°E to 28°E)
+        const synopticBounds = [[32.0, -5.0], [55.0, 28.0]];
+        L.rectangle(synopticBounds, {
+            color: '#eab308', // Giallo
+            weight: 2,
+            fillOpacity: 0.05,
+            dashArray: '5, 10'
+        }).addTo(map);
+
+        // 2) Bounding Box Download Termiche (40.0N-43.0N, 14.0E-17.5E)
+        const downloadBounds = [[40.0, 14.0], [43.0, 17.5]];
+        L.rectangle(downloadBounds, {
+            color: '#0ea5e9', // Azzurro
+            weight: 3,
+            fillOpacity: 0,
+            dashArray: '5, 10'
+        }).addTo(map);
+
+        // 3) Bounding Box Target GARGANO_BOX (41.0N-42.5N, 15.0E-16.5E)
+        const targetBounds = [[41.0, 15.0], [42.5, 16.5]];
+        L.rectangle(targetBounds, {
+            color: '#ef4444', // Rosso
+            weight: 3,
+            fillColor: '#ef4444',
+            fillOpacity: 0.05
+        }).addTo(map);
+
+        // Genera griglia 0.1° SOLO DENTRO il GARGANO_BOX (256 punti)
+        const lats = [];
+        for(let lat_i = 410; lat_i <= 425; lat_i += 1) {
+            lats.push(lat_i / 10.0);
+        }
+        
+        const lons = [];
+        for(let lon_i = 150; lon_i <= 165; lon_i += 1) {
+            lons.push(lon_i / 10.0);
+        }
+
+        const markerStyle = {
+            radius: 3,
+            fillColor: "#ef4444",
+            color: "#ffffff",
+            weight: 1,
+            opacity: 1,
+            fillOpacity: 0.9
+        };
+
+        for (let i = 0; i < lats.length; i++) {
+            for (let j = 0; j < lons.length; j++) {
+                const lat = lats[i];
+                const lon = lons[j];
+                L.circleMarker([lat, lon], markerStyle).addTo(map);
+            }
+        }
+
+        // Adatta la vista inizialmente alla Capitanata
+        map.fitBounds(downloadBounds, { padding: [20, 20] });
+
+    </script>
+</body>
+</html>
