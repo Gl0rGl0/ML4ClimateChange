@@ -12,13 +12,15 @@ ZTOT=75    # z500: 75 anni x 1 (daily_mean)
 
 count() { ls "$1"/*.nc 2>/dev/null | wc -l | tr -d ' '; }
 bar() { local p=$1 f=$(( $1 / 5 )) i o=""; for ((i=0;i<20;i++)); do [ $i -lt $f ] && o="$o#" || o="$o."; done; echo "$o"; }
+# pgrep -fc stampa 0 ed esce 1 quando non trova nulla: niente '|| echo 0' (sdoppierebbe il valore)
+running() { local n; n=$(pgrep -fc "$1" 2>/dev/null | tr -d ' \n'); echo "${n:-0}"; }
 
 tn=$(count "$TDIR"); zn=$(count "$ZDIR")
 tp=$(( TTOT>0 ? tn*100/TTOT : 0 )); zp=$(( ZTOT>0 ? zn*100/ZTOT : 0 ))
-np=$(( $(pgrep -fc download_capitanata.py 2>/dev/null || echo 0) + $(pgrep -fc download_z500.py 2>/dev/null || echo 0) ))
+ntemp=$(running download_capitanata.py); nz=$(running download_z500.py)
 
 echo "============ Download Capitanata (cluster T4) ============"
-echo "processi   : $np/4 attivi (temps-A/B + z500-A/B, 2 account CDS in parallelo)"
+echo "processi   : temps $ntemp/2, z500 $nz/2 attivi (2 account CDS in parallelo)"
 echo "temperature: [$(bar $tp)] ${tp}%   ${tn}/${TTOT} file"
 echo "z500       : [$(bar $zp)] ${zp}%   ${zn}/${ZTOT} file"
 echo "-- coda corrente per stream --"
