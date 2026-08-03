@@ -61,10 +61,33 @@ L'interfaccia [`map_visualization.html`](map_visualization.html) permette di esp
 
 ### Esecuzione Locale / Cluster
 ```bash
-# 1) Esecuzione script di addestramento dei 5 modelli
+# 1) Benchmark V1 (5 Modelli base)
 python train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
 
-# 2) Esecuzione sbatch su Cluster SLURM (CPU od NVIDIA Tesla T4 GPU)
+# 2) Benchmark V2 (Feature Slopes, ResNet1D + Attention, BiLSTM, Threshold Tuning)
+python train_capitanata_models_v2.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
+
+# 3) Esecuzione sbatch su Cluster SLURM (CPU od NVIDIA Tesla T4 GPU)
 sbatch code/heatwave/train_models_cluster.sbatch
 sbatch code/heatwave/train_models_cluster_gpu.sbatch
 ```
+
+---
+
+## 🚀 Version 2 (V2): Benchmark Avanzato (ResNet1D + Attention, BiLSTM & Threshold Tuning)
+
+In Version 2 (`train_capitanata_models_v2.py`), sono state introdotte tre grandi innovazioni:
+1. **Feature Slopes ($\Delta T / \Delta t$ e $\Delta Z_{500} / \Delta t$)**: Tassi di variazione termica e di accelerazione del geopotenziale.
+2. **Architetture Deep Learning V2**: `PyTorch ResNet1D + Self-Attention` e `PyTorch BiLSTM + Attention`.
+3. **Optimizzazione della Soglia Decisionale ($Th_{opt}$)**: Ricerca automatica della soglia che massimizza il punteggio F1 per problemi sbilanciati.
+
+| # | Modello V2 | F1@0.5 | Recall@0.5 | **F1@Opt** | **Th.Opt** | ROC-AUC | PR-AUC | Tempo Addestramento |
+|---|---|---|---|---|---|---|---|---|
+| **1** | 👑 **PyTorch ResNet1D + Self-Attention** | **0.476** | **0.878** | **0.522** | **0.72** | **0.797** | **0.469** | **42.7s** |
+| **2** | 📊 **Logistic Regression v2** | 0.127 | 0.071 | **0.515** | **0.12** | 0.795 | 0.460 | 18.7s |
+| **3** | 🧠 **PyTorch BiLSTM + Attention** | 0.461 | 0.890 | **0.509** | **0.74** | 0.787 | 0.431 | 55.7s |
+| **4** | 🌲 **Decision Tree (depth=12)** | 0.453 | 0.692 | 0.485 | 0.84 | 0.682 | 0.374 | 13.2s |
+| **5** | ⚡ **SVM (RBF Kernel)** | 0.018 | 0.009 | 0.479 | 0.09 | 0.756 | 0.402 | 543.6s |
+| **6** | 🌳 **Random Forest (100 trees)** | 0.003 | 0.001 | 0.452 | 0.07 | 0.729 | 0.366 | 3.4s |
+
+![Grafico Benchmark Comparativo Modelli V2](images/early_warning/models_v2_comparison_benchmark.png)
