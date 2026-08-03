@@ -1,5 +1,5 @@
 """
-train_capitanata_models.py - Pipeline Completa di Addestramento e Confronto Modelli ML per la Capitanata.
+train_capitanata_models.py - Pipeline Completa ed Efficiente di Addestramento e Confronto Modelli ML.
 
 Modelli del Corso (docs/):
   1. Logistic Regression (03_classification.ipynb)
@@ -22,6 +22,8 @@ try:
     import torch.optim as optim
     from torch.utils.data import DataLoader, TensorDataset
     HAS_TORCH = True
+    n_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 8))
+    torch.set_num_threads(n_cpus)
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 except ImportError:
     HAS_TORCH = False
@@ -36,7 +38,6 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import (f1_score, precision_score, recall_score,
                              roc_auc_score, average_precision_score, brier_score_loss)
 
-# Includi code/heatwave per la definizione di Perkins & Alexander
 sys.path.insert(0, os.path.join(".", "code", "heatwave"))
 try:
     from labels import doy_percentile_climatology, hot_days, heatwave_mask
@@ -44,22 +45,21 @@ except ImportError:
     pass
 
 LOOK_BACK = 7
-SVM_MAX_TRAIN = 30000
-RF_MAX_TRAIN = 500000
+SKLEARN_MAX_TRAIN = 100000
+SVM_MAX_TRAIN = 20000
 
 
-# --- DEFINIZIONE PYTORCH LSTM (Se disponibile) ---
 if HAS_TORCH:
     class LSTMClassifier(nn.Module):
-        def __init__(self, input_dim, hidden_dim=48, num_layers=2, dropout=0.2):
+        def __init__(self, input_dim, hidden_dim=32, num_layers=2, dropout=0.2):
             super().__init__()
             self.lstm = nn.LSTM(input_dim, hidden_dim, num_layers=num_layers,
                                 batch_first=True, dropout=dropout if num_layers > 1 else 0.0)
             self.head = nn.Sequential(
-                nn.Linear(hidden_dim, 32),
+                nn.Linear(hidden_dim, 16),
                 nn.ReLU(),
                 nn.Dropout(dropout),
-                nn.Linear(32, 1)
+                nn.Linear(16, 1)
             )
             
         def forward(self, x):
@@ -97,7 +97,6 @@ def load_data(data_path, train_end=2010, val_end=2017, float32=True):
         z500_1d = ds["z500"].transpose("time").values
         ds = ds.drop_vars("z500")
 
-    # Climatologia e label Perkins & Alexander
     clim = doy_percentile_climatology(ds["tmax"], slice(None, str(train_end)))
     clim = clim.reindex(lat=ds["lat"], lon=ds["lon"])
     hw_grid = heatwave_mask(hot_days(ds["tmax"], clim))
@@ -186,7 +185,7 @@ def make_windows(D, lead=3):
     return (Xtr, Xtr_seq, ytr), (Xte, Xte_seq, yte, tte)
 
 
-def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=15):
+def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=10):
     print("\n" + "=" * 78)
     print(f"[3/4] Addestramento Modelli ML del Corso (docs/) + PyTorch LSTM ({DEVICE})")
     print("=" * 78)
@@ -195,71 +194,74 @@ def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=15):
     Xtr_s = scaler.transform(Xtr)
     Xte_s = scaler.transform(Xte)
 
+    np.random.seed(42)
+    idx_tr = np.random.choice(len(Xtr_s), min(len(Xtr_s), SKLEARN_MAX_TRAIN), replace=False)
+    Xtr_sub, ytr_sub = Xtr_s[idx_tr], ytr[idx_tr]
+
     results = []
 
-    # 1. LOGISTIC REGRESSION
+    # 1. LOGISTIC REGRESSION (03_classification.ipynb)
     print("\n---> Addestramento Logistic Regression...")
     t0 = time.time()
     logreg = LogisticRegression(solver="lbfgs", max_iter=1000, class_weight="balanced", random_state=42)
-    cal_logreg = CalibratedClassifierCV(logreg, method="sigmoid", cv=3).fit(Xtr_s, ytr)
+    cal_logreg = CalibratedClassifierCV(logreg, method="sigmoid", cv=3).fit(Xtr_sub, ytr_sub)
     sc_lr = cal_logreg.predict_proba(Xte_s)[:, 1]
     dt_lr = time.time() - t0
+    print(f"     Completato in {dt_lr:.1f}s")
     results.append(("Logistic Regression", sc_lr, dt_lr))
 
-    # 2. DECISION TREE CLASSIFIER
+    # 2. DECISION TREE CLASSIFIER (06_decision_trees.ipynb)
     print("---> Addestramento Decision Tree Classifier...")
     t0 = time.time()
     dt = DecisionTreeClassifier(max_depth=10, class_weight="balanced", random_state=42)
-    dt.fit(Xtr_s, ytr)
+    dt.fit(Xtr_sub, ytr_sub)
     sc_dt = dt.predict_proba(Xte_s)[:, 1]
     dt_dt = time.time() - t0
+    print(f"     Completato in {dt_dt:.1f}s")
     results.append(("Decision Tree (depth=10)", sc_dt, dt_dt))
 
-    # 3. RANDOM FOREST CLASSIFIER
+    # 3. RANDOM FOREST CLASSIFIER (07_ensemble_learning_and_random_forests.ipynb)
     print("---> Addestramento Random Forest Classifier...")
     t0 = time.time()
-    if len(Xtr_s) > RF_MAX_TRAIN:
-        idx_rf = np.random.choice(len(Xtr_s), RF_MAX_TRAIN, replace=False)
-        rf_X, rf_y = Xtr_s[idx_rf], ytr[idx_rf]
-    else:
-        rf_X, rf_y = Xtr_s, ytr
     rf = RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1)
-    rf.fit(rf_X, rf_y)
+    rf.fit(Xtr_sub, ytr_sub)
     sc_rf = rf.predict_proba(Xte_s)[:, 1]
     dt_rf = time.time() - t0
+    print(f"     Completato in {dt_rf:.1f}s")
     results.append(("Random Forest (100 trees)", sc_rf, dt_rf))
 
-    # 4. SUPPORT VECTOR MACHINE (SVM RBF)
+    # 4. SUPPORT VECTOR MACHINE (05_support_vector_machines.ipynb)
     print("---> Addestramento Support Vector Machine (SVM RBF)...")
     t0 = time.time()
-    if len(Xtr_s) > SVM_MAX_TRAIN:
-        idx_svm = np.random.choice(len(Xtr_s), SVM_MAX_TRAIN, replace=False)
-        svm_X, svm_y = Xtr_s[idx_svm], ytr[idx_svm]
-    else:
-        svm_X, svm_y = Xtr_s, ytr
+    idx_svm = np.random.choice(len(Xtr_s), min(len(Xtr_s), SVM_MAX_TRAIN), replace=False)
     svm = SVC(gamma="scale", probability=True, class_weight="balanced", random_state=42)
-    svm.fit(svm_X, svm_y)
+    svm.fit(Xtr_s[idx_svm], ytr[idx_svm])
     sc_svm = svm.predict_proba(Xte_s)[:, 1]
     dt_svm = time.time() - t0
+    print(f"     Completato in {dt_svm:.1f}s")
     results.append(("SVM (RBF Kernel)", sc_svm, dt_svm))
 
-    # 5. PYTORCH LSTM CLASSIFIER
+    # 5. PYTORCH LSTM CLASSIFIER (early_warning_model.py)
     if HAS_TORCH:
-        print(f"---> Addestramento PyTorch LSTM Classifier su {DEVICE} ({epochs} epoche)...")
+        print(f"---> Addestramento PyTorch LSTM Classifier su {DEVICE} ({epochs} epoche, batch_size=1024)...")
         t0 = time.time()
         n_samples, seq_len, n_feats = Xtr_seq.shape
         Xtr_seq_flat = Xtr_seq.reshape(-1, n_feats)
         seq_scaler = StandardScaler().fit(Xtr_seq_flat)
-        Xtr_seq_s = seq_scaler.transform(Xtr_seq_flat).reshape(n_samples, seq_len, n_feats)
+
+        idx_lstm = np.random.choice(n_samples, min(n_samples, SKLEARN_MAX_TRAIN), replace=False)
+        Xtr_lstm_s = seq_scaler.transform(Xtr_seq[idx_lstm].reshape(-1, n_feats)).reshape(-1, seq_len, n_feats)
+        ytr_lstm = ytr[idx_lstm]
+
         Xte_seq_s = seq_scaler.transform(Xte_seq.reshape(-1, n_feats)).reshape(Xte_seq.shape[0], seq_len, n_feats)
 
-        train_dataset = TensorDataset(torch.tensor(Xtr_seq_s, dtype=torch.float32), torch.tensor(ytr, dtype=torch.float32))
-        train_loader = DataLoader(train_dataset, batch_size=256, shuffle=True)
+        train_dataset = TensorDataset(torch.tensor(Xtr_lstm_s, dtype=torch.float32), torch.tensor(ytr_lstm, dtype=torch.float32))
+        train_loader = DataLoader(train_dataset, batch_size=1024, shuffle=True)
 
-        model = LSTMClassifier(input_dim=n_feats, hidden_dim=48, num_layers=2, dropout=0.2).to(DEVICE)
-        pos_weight = torch.tensor([(len(ytr) - ytr.sum()) / max(ytr.sum(), 1)]).to(DEVICE)
+        model = LSTMClassifier(input_dim=n_feats, hidden_dim=32, num_layers=2, dropout=0.2).to(DEVICE)
+        pos_weight = torch.tensor([(len(ytr_lstm) - ytr_lstm.sum()) / max(ytr_lstm.sum(), 1)]).to(DEVICE)
         criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
-        optimizer = optim.Adam(model.parameters(), lr=0.001)
+        optimizer = optim.Adam(model.parameters(), lr=0.003)
 
         model.train()
         for ep in range(epochs):
@@ -272,8 +274,7 @@ def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=15):
                 loss.backward()
                 optimizer.step()
                 ep_loss += loss.item() * len(by)
-            if (ep + 1) % 5 == 0 or ep == epochs - 1:
-                print(f"    Epoch {ep+1}/{epochs} - Loss: {ep_loss / len(ytr):.4f}")
+            print(f"    Epoca {ep+1}/{epochs} - Loss: {ep_loss / len(ytr_lstm):.4f}")
 
         model.eval()
         with torch.no_grad():
@@ -281,11 +282,10 @@ def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=15):
             logits_te = model(test_x)
             sc_lstm = torch.sigmoid(logits_te).cpu().numpy()
         dt_lstm = time.time() - t0
+        print(f"     Completato in {dt_lstm:.1f}s")
         results.append(("PyTorch LSTM Classifier", sc_lstm, dt_lstm))
-    else:
-        print("[skip] PyTorch non disponibile nell'ambiente -> LSTM saltata.")
 
-    # TABELLA DI CONFRONTO
+    # --- TABELLA DI CONFRONTO FINALE ---
     print("\n" + "=" * 78)
     print(f"[4/4] TABELLA COMPARATIVA METRICHE (Test Period, Prevalenza = {yte.mean():.3f})")
     print("=" * 78)
@@ -315,11 +315,11 @@ def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=15):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Addestramento e confronto dei 5 modelli ML per la Capitanata.")
+    ap = argparse.ArgumentParser(description="Addestramento rapido ed efficiente dei 5 modelli ML per la Capitanata.")
     ap.add_argument("--data", default="data/era5land_capitanata_1950_2024.nc")
     ap.add_argument("--train-end", type=int, default=2010)
     ap.add_argument("--val-end", type=int, default=2021)
-    ap.add_argument("--epochs", type=int, default=15)
+    ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--leads", type=int, default=3)
     args = ap.parse_args()
 
