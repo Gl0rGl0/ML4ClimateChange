@@ -1,12 +1,12 @@
 #!/bin/bash
 # train_models_cluster.sbatch - Addestramento dei 5 Modelli ML del corso + PyTorch LSTM sul cluster UNIBS
-#SBATCH --job-name=hw-train-models
+#SBATCH --job-name=ml4climate
 #SBATCH --partition=batch
 #SBATCH --time=04:00:00
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --output=logs/train_models_%j.log
-#SBATCH --error=logs/train_models_%j.log
+#SBATCH --output=logs/ml4climate_%j.log
+#SBATCH --error=logs/ml4climate_%j.log
 set -e
 
 cd "${SLURM_SUBMIT_DIR:-$HOME/cesari/ml4climate}"

@@ -1,13 +1,13 @@
 #!/bin/bash
 # train_models_cluster_gpu.sbatch - Addestramento GPU su NVIDIA Tesla T4
-#SBATCH --job-name=hw-gpu-train
+#SBATCH --job-name=ml4climate
 #SBATCH --partition=batch
 #SBATCH --gres=gpu:1
 #SBATCH --time=04:00:00
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --output=logs/train_gpu_%j.log
-#SBATCH --error=logs/train_gpu_%j.log
+#SBATCH --output=logs/ml4climate_%j.log
+#SBATCH --error=logs/ml4climate_%j.log
 set -e
 
 cd "${SLURM_SUBMIT_DIR:-$HOME/cesari/ml4climate}"

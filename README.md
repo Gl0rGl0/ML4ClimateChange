@@ -97,9 +97,9 @@ Lo script addestra e confronta tutti e 5 i modelli:
 4. **Support Vector Machine (SVM RBF)**
 5. **PyTorch LSTM Classifier** (Rete neurale sequenziale)
 
-#### Esecuzione su GPU vs CPU sul Cluster SLURM:
-- **CPU Mode** (`#SBATCH --cpus-per-task=8`): Utilizzata per i modelli `scikit-learn` e baseline. L'addestramento LSTM su CPU impiega ~10-15 minuti per epoca.
-- **GPU Mode** (`#SBATCH --gres=gpu:1`): Abilita la scheda **NVIDIA Tesla T4 (16 GB VRAM)**. PyTorch su CUDA sfrutta le cuDNN per accelerare l'addestramento dell'LSTM di **30x–50x** (pochi secondi per epoca).
+#### Esecuzione su GPU vs CPU sul Cluster SLURM (Job Name: `ml4climate`):
+- **CPU Mode** (`#SBATCH --cpus-per-task=8 --job-name=ml4climate`): Utilizzata per i modelli `scikit-learn` e baseline. Log in `logs/ml4climate_%j.log`.
+- **GPU Mode** (`#SBATCH --gres=gpu:1 --job-name=ml4climate`): Abilita la scheda **NVIDIA Tesla T4 (16 GB VRAM)**. PyTorch su CUDA sfrutta le cuDNN per accelerare l'addestramento dell'LSTM di **30x–50x** (pochi secondi per epoca). Log in `logs/ml4climate_%j.log`.
 
 ---
 
