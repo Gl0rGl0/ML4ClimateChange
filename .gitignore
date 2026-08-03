@@ -10,6 +10,11 @@ __pycache__/
 
 # log scratch dei download/esecuzioni
 data/*.log
+data/*.json
+data/*.js
+data/gargano/
+data/z500/
+scratch/
 
 # materiale intermedio dei download (chunk CDS, stato richieste, cache Open-Meteo)
 data/enriched_chunks/
@@ -19,3 +24,4 @@ results_local/*
 results_early_warning/*
 # chiavi/segreti locali (mai versionati)
 .secrets/
+
