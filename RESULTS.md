@@ -22,6 +22,8 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 | **4** | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 9.2s |
 | **5** | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.2s |
 
+![Grafico Benchmark Comparativo 5 Modelli](images/early_warning/models_comparison_benchmark.png)
+
 ---
 
 ## 💡 Analisi Critica delle Prestazioni
