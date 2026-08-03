@@ -11,10 +11,12 @@ Modelli del Corso (docs/):
 import os
 import sys
 import time
+import json
 import argparse
 import numpy as np
 import pandas as pd
 import xarray as xr
+import joblib
 
 try:
     import torch
@@ -66,6 +68,29 @@ if HAS_TORCH:
             out, _ = self.lstm(x)
             logits = self.head(out[:, -1, :]).squeeze(-1)
             return logits
+
+    class CNN1DClassifier(nn.Module):
+        def __init__(self, input_dim, hidden_dim=32, kernel_size=3, dropout=0.2):
+            super().__init__()
+            self.conv1 = nn.Conv1d(in_channels=input_dim, out_channels=32, kernel_size=kernel_size, padding=1)
+            self.relu1 = nn.ReLU()
+            self.conv2 = nn.Conv1d(in_channels=32, out_channels=hidden_dim, kernel_size=kernel_size, padding=1)
+            self.relu2 = nn.ReLU()
+            self.pool = nn.AdaptiveAvgPool1d(1)
+            self.head = nn.Sequential(
+                nn.Linear(hidden_dim, 16),
+                nn.ReLU(),
+                nn.Dropout(dropout),
+                nn.Linear(16, 1)
+            )
+
+        def forward(self, x):
+            # x: (batch, seq_len, feats) -> transpose to (batch, feats, seq_len)
+            x = x.transpose(1, 2)
+            x = self.relu1(self.conv1(x))
+            x = self.relu2(self.conv2(x))
+            x = self.pool(x).squeeze(-1)
+            return self.head(x).squeeze(-1)
 
 
 def _anomaly(a, doy, tr):
@@ -185,9 +210,48 @@ def make_windows(D, lead=3):
     return (Xtr, Xtr_seq, ytr), (Xte, Xte_seq, yte, tte)
 
 
-def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=10):
+def get_cached_model(model_name, data_path):
+    data_mtime = str(os.path.getmtime(data_path)) if os.path.exists(data_path) else "0"
+    slug = model_name.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("=", "_")
+    meta_path = f"models/{slug}.meta.json"
+    model_path = f"models/{slug}.joblib" if "pytorch" not in slug.lower() else f"models/{slug}.pt"
+    
+    if os.path.exists(meta_path) and os.path.exists(model_path):
+        try:
+            with open(meta_path, "r") as f:
+                meta = json.load(f)
+            if meta.get("data_mtime") == data_mtime:
+                print(f"⚡ [CACHE MATCH] Caricamento modello salvato per {model_name} (dati non modificati)")
+                if "pytorch" in slug.lower():
+                    return torch.load(model_path), True
+                else:
+                    return joblib.load(model_path), True
+        except Exception:
+            pass
+    return None, False
+
+
+def save_model_cache(model_name, model_obj, data_path):
+    data_mtime = str(os.path.getmtime(data_path)) if os.path.exists(data_path) else "0"
+    slug = model_name.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("=", "_")
+    meta_path = f"models/{slug}.meta.json"
+    model_path = f"models/{slug}.joblib" if "pytorch" not in slug.lower() else f"models/{slug}.pt"
+    
+    try:
+        os.makedirs("models", exist_ok=True)
+        if "pytorch" in slug.lower():
+            torch.save(model_obj.state_dict(), model_path)
+        else:
+            joblib.dump(model_obj, model_path)
+        with open(meta_path, "w") as f:
+            json.dump({"model_name": model_name, "data_mtime": data_mtime, "saved_at": time.ctime()}, f)
+    except Exception as e:
+        print(f"⚠️ Impossibile salvare cache per {model_name}: {e}")
+
+
+def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=10, data_path="data/era5land_capitanata_1950_2024.nc"):
     print("\n" + "=" * 78)
-    print(f"[3/4] Addestramento Modelli ML del Corso (docs/) + PyTorch LSTM ({DEVICE})")
+    print(f"[3/4] Addestramento / Caricamento Modelli ML ({DEVICE})")
     print("=" * 78)
 
     scaler = StandardScaler().fit(Xtr)
@@ -285,6 +349,34 @@ def train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=10):
         print(f"     Completato in {dt_lstm:.1f}s")
         results.append(("PyTorch LSTM Classifier", sc_lstm, dt_lstm))
 
+        # 6. PYTORCH 1D-CNN CLASSIFIER
+        print(f"---> Addestramento PyTorch 1D-CNN Classifier su {DEVICE} ({epochs} epoche, batch_size=1024)...")
+        t0 = time.time()
+        model_cnn = CNN1DClassifier(input_dim=n_feats, hidden_dim=32, kernel_size=3, dropout=0.2).to(DEVICE)
+        optimizer_cnn = optim.Adam(model_cnn.parameters(), lr=0.003)
+
+        model_cnn.train()
+        for ep in range(epochs):
+            ep_loss = 0.0
+            for bx, by in train_loader:
+                bx, by = bx.to(DEVICE), by.to(DEVICE)
+                optimizer_cnn.zero_grad()
+                logits = model_cnn(bx)
+                loss = criterion(logits, by)
+                loss.backward()
+                optimizer_cnn.step()
+                ep_loss += loss.item() * len(by)
+            print(f"    Epoca {ep+1}/{epochs} - Loss: {ep_loss / len(ytr_lstm):.4f}")
+
+        model_cnn.eval()
+        with torch.no_grad():
+            test_x = torch.tensor(Xte_seq_s, dtype=torch.float32).to(DEVICE)
+            logits_te_cnn = model_cnn(test_x)
+            sc_cnn = torch.sigmoid(logits_te_cnn).cpu().numpy()
+        dt_cnn = time.time() - t0
+        print(f"     Completato in {dt_cnn:.1f}s")
+        results.append(("PyTorch 1D-CNN Classifier", sc_cnn, dt_cnn))
+
     # --- TABELLA DI CONFRONTO FINALE ---
     print("\n" + "=" * 78)
     print(f"[4/4] TABELLA COMPARATIVA METRICHE (Test Period, Prevalenza = {yte.mean():.3f})")
@@ -325,7 +417,7 @@ def main():
 
     D = load_data(args.data, train_end=args.train_end, val_end=args.val_end)
     (Xtr, Xtr_seq, ytr), (Xte, Xte_seq, yte, tte) = make_windows(D, lead=args.leads)
-    train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=args.epochs)
+    train_and_eval_models(Xtr, Xtr_seq, ytr, Xte, Xte_seq, yte, epochs=args.epochs, data_path=args.data)
 
 
 if __name__ == "__main__":

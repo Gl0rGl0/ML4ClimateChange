@@ -90,22 +90,24 @@ Ablation marginale (LEAD=3, PR-AUC):
 
 ### 2 · Addestramento Comparativo Modelli (`train_capitanata_models.py`)
 
-Lo script addestra e confronta tutti e 5 i modelli:
+Lo script addestra e confronta 6 modelli:
 1. **Logistic Regression** (Linear Baseline)
 2. **Decision Tree Classifier** (`max_depth=10`)
 3. **Random Forest Classifier** (`n_estimators=100`)
 4. **Support Vector Machine (SVM RBF)**
-5. **PyTorch LSTM Classifier** (Rete neurale sequenziale)
+5. **PyTorch LSTM Classifier** (Rete neurale ricorsiva)
+6. **PyTorch 1D-CNN Classifier** (Rete neurale convoluzionale)
 
-#### Tabella Ufficiale di Confronto dei 5 Modelli (Test Period, Prevalenza = 0.201, LEAD = +3 giorni):
+#### Tabella Ufficiale di Confronto dei 6 Modelli (Test Period, Prevalenza = 0.201, LEAD = +3 giorni):
 
 | Modello | F1@0.5 | Precision | Recall | ROC-AUC | PR-AUC | Tempo Addestramento |
 |---|---|---|---|---|---|---|
-| 👑 **PyTorch LSTM Classifier** | **0.479** | **0.331** | **0.866** | **0.800** | **0.485** | **37.3s** |
-| 📊 **Logistic Regression** | 0.127 | 0.596 | 0.071 | 0.795 | 0.461 | 20.5s |
-| ⚡ **SVM (RBF Kernel)** | 0.009 | 0.332 | 0.004 | 0.760 | 0.400 | 571.3s |
-| 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 9.2s |
-| 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.2s |
+| 👑 **PyTorch LSTM Classifier** | **0.469** | **0.318** | **0.887** | **0.804** | **0.500** | **38.1s** |
+| ⚡ **PyTorch 1D-CNN Classifier** | **0.451** | **0.299** | **0.918** | **0.802** | **0.490** | **13.5s** |
+| 📊 **Logistic Regression** | 0.127 | 0.596 | 0.071 | 0.795 | 0.461 | 17.5s |
+| ⚡ **SVM (RBF Kernel)** | 0.009 | 0.332 | 0.004 | 0.760 | 0.400 | 578.7s |
+| 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 10.0s |
+| 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.6s |
 
 ---
 

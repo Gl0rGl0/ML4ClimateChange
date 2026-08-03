@@ -16,13 +16,14 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 
 | # | Modello | F1@0.5 | Precision | Recall | ROC-AUC | PR-AUC | Tempo Addestramento |
 |---|---|---|---|---|---|---|---|
-| **1** | 👑 **PyTorch LSTM Classifier** | **0.479** | **0.331** | **0.866** | **0.800** | **0.485** | **37.3s** |
-| **2** | 📊 **Logistic Regression** | 0.127 | 0.596 | 0.071 | 0.795 | 0.461 | 20.5s |
-| **3** | ⚡ **Support Vector Machine (SVM RBF)** | 0.009 | 0.332 | 0.004 | 0.760 | 0.400 | 571.3s |
-| **4** | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 9.2s |
-| **5** | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.2s |
+| **1** | 👑 **PyTorch LSTM Classifier** | **0.469** | **0.318** | **0.887** | **0.804** | **0.500** | **38.1s** |
+| **2** | ⚡ **PyTorch 1D-CNN Classifier** | **0.451** | **0.299** | **0.918** | **0.802** | **0.490** | **13.5s** |
+| **3** | 📊 **Logistic Regression** | 0.127 | 0.596 | 0.071 | 0.795 | 0.461 | 17.5s |
+| **4** | ⚡ **Support Vector Machine (SVM RBF)** | 0.009 | 0.332 | 0.004 | 0.760 | 0.400 | 578.7s |
+| **5** | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 10.0s |
+| **6** | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.6s |
 
-![Grafico Benchmark Comparativo 5 Modelli](images/early_warning/models_comparison_benchmark.png)
+![Grafico Benchmark Comparativo 6 Modelli](images/early_warning/models_comparison_benchmark.png)
 
 ---
 
