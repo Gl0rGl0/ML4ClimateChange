@@ -27,7 +27,10 @@ def doy_percentile_climatology(tmax: xr.DataArray, train_years: slice,
     for d in range(1, 367):
         # Distanza circolare sul calendario (gestisce il bordo dic/gen)
         dist = np.minimum(np.abs(doy - d), 366 - np.abs(doy - d))
-        sample = train.where(dist <= window, drop=True)
+        # isel invece di where(..., drop=True): seleziona gli stessi giorni ma senza
+        # copiare l'intero array mascherato (e senza rischiare di far sparire le celle
+        # tutte-NaN, cioe' il mare, dalla griglia).
+        sample = train.isel(time=np.flatnonzero(np.asarray(dist) <= window))
         thresholds.append(sample.quantile(q, dim="time"))
     clim = xr.concat(thresholds, dim="dayofyear")
     clim["dayofyear"] = np.arange(1, 367)

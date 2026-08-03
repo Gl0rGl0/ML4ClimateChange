@@ -16,8 +16,13 @@ Uso:  .venv/bin/python honest_eval.py
       # valutazione robusta sul file 75 anni (train 1950-2010 / val 2011-2017 / test 2018-2024)
       .venv/bin/python honest_eval.py --data data/era5_daily_enriched_1950_2024.nc \
           --train-end 2010 --val-end 2017 --bootstrap 1000 --leads 3
+
+      # Capitanata (ERA5-Land 0.1deg): label Perkins & Alexander + float32 per la memoria
+      .venv/bin/python honest_eval.py --data data/era5land_capitanata_1950_2024.nc \
+          --train-end 2010 --val-end 2017 --label pa --float32 --bootstrap 1000 --leads 3
 """
 import os
+import sys
 import argparse
 import warnings
 import numpy as np
@@ -44,12 +49,37 @@ os.makedirs(IMAGES, exist_ok=True)
 LOOK_BACK = 7
 # Oltre questa taglia di train la SVM (O(n^2)) diventa proibitiva: la saltiamo con nota.
 SVM_MAX_TRAIN = 50_000
+# Idem per la RandomForest (200 alberi): oltre questa taglia costa ore e decine di GB.
+# Sul Po (max ~550k righe) non scatta mai -> i risultati storici restano invariati.
+RF_MAX_TRAIN = 2_000_000
+# Su cluster condiviso usiamo solo i core allocati da SLURM (fuori da SLURM: tutti).
+N_JOBS = int(os.environ.get("SLURM_CPUS_PER_TASK", 0)) or -1
 
 
 # --------------------------------------------------------------------------------------
 # Caricamento dati + labeling (identico al notebook)
 # --------------------------------------------------------------------------------------
-def load_data(data=DATA, train_end=2020, val_end=2021):
+def pa_labels(tmax_da, train_end):
+    """Label Perkins & Alexander 2013 via code/heatwave/labels.py.
+
+    Lavora sulla griglia 3-D (time, lat, lon) PRIMA dello stack, perche' labels.py
+    ragiona per giorno-dell'anno su lat/lon. Ritorna (heatwave, soglia per giorno).
+    La climatologia usa SOLO gli anni di train -> nessun leakage.
+    """
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    "code", "heatwave"))
+    from labels import doy_percentile_climatology, hot_days, heatwave_mask
+
+    clim = doy_percentile_climatology(tmax_da, slice(None, str(train_end)))
+    # Difesa: se qualche cella e' interamente NaN (mare) puo' sparire dalla climatologia,
+    # la rimettiamo a NaN cosi' le griglie restano allineate.
+    clim = clim.reindex(lat=tmax_da["lat"], lon=tmax_da["lon"])
+    hw = heatwave_mask(hot_days(tmax_da, clim))
+    thr = clim.sel(dayofyear=tmax_da["time"].dt.dayofyear).drop_vars("dayofyear")
+    return hw, thr
+
+
+def load_data(data=DATA, train_end=2020, val_end=2021, label="flat", float32=False):
     ds = xr.open_dataset(data)
     ren = {}
     if "valid_time" in ds.coords: ren["valid_time"] = "time"
@@ -59,6 +89,20 @@ def load_data(data=DATA, train_end=2020, val_end=2021):
     for v in ["tmax", "tmin", "tmean", "dewpoint"]:
         if v in ds:
             ds[v] = ds[v] - 273.15
+
+    # z500 puo' essere un indice REGIONALE 1-D (solo tempo): il blocco anticiclonico e'
+    # sinottico, non per-cella. Lo mettiamo da parte e lo ripetiamo su tutte le celle dopo
+    # lo stack. Sul Po il file ha z500 per cella e questo ramo non scatta.
+    z500_1d = None
+    if "z500" in ds.data_vars and "lat" not in ds["z500"].dims:
+        z500_1d = ds["z500"].transpose("time").values
+        ds = ds.drop_vars("z500")
+
+    hw_grid = thr_grid = None
+    if label == "pa":
+        hw_grid, thr_grid = pa_labels(ds["tmax"], train_end)
+        ds["heatwave"], ds["thr"] = hw_grid, thr_grid
+
     st = ds.stack(cell=("lat", "lon"))
     times = pd.to_datetime(st["time"].values)
 
@@ -69,26 +113,58 @@ def load_data(data=DATA, train_end=2020, val_end=2021):
     have_dew = "dewpoint" in st.data_vars
     humidity = (tmean - arr("dewpoint")) if have_dew else None
     # Predittori sinottici/causali (NON in degC: swvl1 m3/m3, z500 m2/s2)
-    have_z500 = "z500" in st.data_vars
+    have_z500 = ("z500" in st.data_vars) or (z500_1d is not None)
     have_swvl1 = "swvl1" in st.data_vars
-    z500 = arr("z500") if have_z500 else None
+    z500 = arr("z500") if "z500" in st.data_vars else None
     swvl1 = arr("swvl1") if have_swvl1 else None
+    n_cells_tot = tmax.shape[1]
+
+    # ERA5-Land e' land-only: le celle di mare sono tutte NaN. Le scartiamo (una sola NaN
+    # basterebbe a far fallire lo scaler/i modelli). Sul Po non ci sono NaN -> nessun effetto.
+    land = ~(np.isnan(tmax).any(axis=0) | np.isnan(tmin).any(axis=0) | np.isnan(tmean).any(axis=0))
+    if not land.all():
+        tmax, tmin, tmean = tmax[:, land], tmin[:, land], tmean[:, land]
+        if humidity is not None: humidity = humidity[:, land]
+        if z500 is not None:     z500 = z500[:, land]
+        if swvl1 is not None:    swvl1 = swvl1[:, land]
+
+    if z500_1d is not None:  # indice regionale -> stessa colonna per tutte le celle
+        z500 = np.repeat(z500_1d[:, None], tmax.shape[1], axis=1)
+
+    if float32:
+        tmax, tmin, tmean = tmax.astype(np.float32), tmin.astype(np.float32), tmean.astype(np.float32)
+        if humidity is not None: humidity = humidity.astype(np.float32)
+        if z500 is not None:     z500 = z500.astype(np.float32)
+        if swvl1 is not None:    swvl1 = swvl1.astype(np.float32)
 
     years = times.year.values
     split_train = int((years <= train_end).sum())
     split_val = int((years <= val_end).sum())
     n_times, n_cells = tmax.shape
 
-    threshold = np.percentile(tmax[:split_train], 90, axis=0)
-    hot = tmax > threshold
-    heatwave = np.zeros_like(hot, dtype=bool)
-    heatwave[2:] = hot[2:] & hot[1:-1] & hot[:-2]
+    if label == "pa":
+        heatwave = arr("heatwave").astype(bool)
+        threshold = arr("thr")          # soglia per giorno-dell-anno (time, cell)
+        if not land.all():
+            heatwave, threshold = heatwave[:, land], threshold[:, land]
+        if float32:
+            threshold = threshold.astype(np.float32)
+    else:
+        threshold = np.percentile(tmax[:split_train], 90, axis=0)   # una soglia per cella
+        hot = tmax > threshold
+        heatwave = np.zeros_like(hot, dtype=bool)
+        heatwave[2:] = hot[2:] & hot[1:-1] & hot[:-2]
+
+    lats, lons = np.unique(ds["lat"].values), np.unique(ds["lon"].values)
+    step = float(np.abs(np.diff(lats)).min()) if len(lats) > 1 else 0.0
 
     return dict(times=times, tmax=tmax, tmin=tmin, tmean=tmean, humidity=humidity,
                 z500=z500, swvl1=swvl1,
                 threshold=threshold, heatwave=heatwave, years=years,
                 split_train=split_train, split_val=split_val,
-                n_times=n_times, n_cells=n_cells,
+                n_times=n_times, n_cells=n_cells, n_cells_tot=n_cells_tot,
+                n_lat=len(lats), n_lon=len(lons), step=step, label=label,
+                dtype=np.float32 if float32 else np.float64,
                 have_dew=have_dew, have_z500=have_z500, have_swvl1=have_swvl1)
 
 
@@ -120,8 +196,11 @@ def build_features(D, extra, syn=()):
     doy = D["times"].dayofyear.values
     tr = D["split_train"]
     if extra:
+        # margin = quanto tmax supera la soglia: con label "flat" la soglia e' una per cella,
+        # con label "pa" varia per giorno-dell-anno (gia' 2-D) -> stessa formula.
+        thr = D["threshold"]
         feats += [_anomaly(tmax, doy, tr), _anomaly(tmean, doy, tr),
-                  tmax - D["threshold"][None, :]]
+                  tmax - (thr if thr.ndim == 2 else thr[None, :])]
         names += ["tmax_anom", "tmean_anom", "margin"]
     if "z500" in syn and D["have_z500"]:
         feats.append(_anomaly(D["z500"], doy, tr)); names.append("z500_anom")
@@ -132,21 +211,34 @@ def build_features(D, extra, syn=()):
 
 def make_windows(D, lead, extra, syn=()):
     feats, _ = build_features(D, extra, syn)
+    # Il dtype della matrice X dipende dal flag --float32, NON da come sono salvate le
+    # variabili nel NetCDF: i file ERA5 sono float32 sul disco, ma senza il flag le finestre
+    # vanno costruite in float64 (come faceva la promozione automatica di np.stack).
+    dtype = D["dtype"]
     doy = D["times"].dayofyear.values
-    sin_day = np.sin(2 * np.pi * doy / 365.25)
-    cos_day = np.cos(2 * np.pi * doy / 365.25)
+    sin_day = np.sin(2 * np.pi * doy / 365.25).astype(dtype)
+    cos_day = np.cos(2 * np.pi * doy / 365.25).astype(dtype)
     horizon = LOOK_BACK - 1 + lead
     hw, n_cells = D["heatwave"], D["n_cells"]
+    n_cols = (len(feats) + 2) * LOOK_BACK
 
     def build(start, end):
-        X, y, t_idx, c_idx = [], [], [], []
+        # Pre-allochiamo: su griglia piena (centinaia di celle x decine di migliaia di
+        # giorni) la lista di righe costerebbe piu' memoria della matrice finale.
+        n_t = max(end - horizon - start, 0)
+        X = np.empty((n_cells * n_t, n_cols), dtype=dtype)
+        y = np.empty(n_cells * n_t, dtype=int)
+        t_idx = np.empty(n_cells * n_t, dtype=int)
+        c_idx = np.empty(n_cells * n_t, dtype=int)
+        i = 0
         for c in range(n_cells):
             for t in range(start, end - horizon):
                 cols = [f[t:t + LOOK_BACK, c] for f in feats]
                 cols += [sin_day[t:t + LOOK_BACK], cos_day[t:t + LOOK_BACK]]
-                X.append(np.stack(cols, axis=1).ravel())
-                y.append(int(hw[t + horizon, c])); t_idx.append(t + horizon); c_idx.append(c)
-        return np.array(X), np.array(y), np.array(t_idx), np.array(c_idx)
+                X[i] = np.stack(cols, axis=1).ravel()
+                y[i] = int(hw[t + horizon, c]); t_idx[i] = t + horizon; c_idx[i] = c
+                i += 1
+        return X, y, t_idx, c_idx
 
     return (build(0, D["split_train"]),
             build(D["split_val"] - LOOK_BACK, D["n_times"]))
@@ -156,9 +248,11 @@ def fit_models(Xtr, ytr):
     models = {
         "LogReg": LogisticRegression(solver="lbfgs", max_iter=1000,
                                      class_weight="balanced", random_state=42),
-        "RandomForest": RandomForestClassifier(n_estimators=200, class_weight="balanced",
-                                               random_state=42, n_jobs=-1),
     }
+    if len(Xtr) <= RF_MAX_TRAIN:
+        models["RandomForest"] = RandomForestClassifier(n_estimators=200,
+                                                        class_weight="balanced",
+                                                        random_state=42, n_jobs=N_JOBS)
     if len(Xtr) <= SVM_MAX_TRAIN:
         models["SVM"] = SVC(gamma="scale", probability=True, class_weight="balanced",
                             random_state=42)
@@ -224,12 +318,26 @@ def main():
     ap.add_argument("--img-suffix", default="",
                     help="suffisso per le immagini (es. _75y): evita di sovrascrivere "
                          "reliability.png del demo citato da README/REVIEW")
+    ap.add_argument("--label", choices=["flat", "pa"], default="flat",
+                    help="definizione di heatwave: 'flat' = P90 unico per cella sul train "
+                         "(storico Po); 'pa' = Perkins & Alexander, P90 per giorno-dell'anno "
+                         "con finestra +/-15gg (code/heatwave/labels.py)")
+    ap.add_argument("--float32", action="store_true",
+                    help="usa float32 al posto di float64: dimezza la memoria, necessario "
+                         "sulla griglia piena ERA5-Land 0.1deg")
     args = ap.parse_args()
 
-    D = load_data(args.data, args.train_end, args.val_end)
+    D = load_data(args.data, args.train_end, args.val_end, args.label, args.float32)
     section("0. DATI")
-    print("Griglia: %d celle (5x5 su 1deg) | giorni: %d (%s -> %s)" % (
-        D["n_cells"], D["n_times"], D["times"].min().date(), D["times"].max().date()))
+    grid = "%dx%d su %.2fdeg" % (D["n_lat"], D["n_lon"], D["step"]) if D["step"] else "1 cella"
+    sea = D["n_cells_tot"] - D["n_cells"]
+    print("Griglia: %d celle (%s%s) | giorni: %d (%s -> %s)" % (
+        D["n_cells"], grid,
+        ", %d di mare scartate" % sea if sea else "",
+        D["n_times"], D["times"].min().date(), D["times"].max().date()))
+    print("Label heatwave: %s" % (
+        "Perkins & Alexander (P90 per giorno-dell'anno, +/-15gg, >=3gg consecutivi)"
+        if D["label"] == "pa" else "P90 per cella sul train, >=3gg consecutivi"))
     syn = []
     if D["have_z500"]:  syn.append("z500")
     if D["have_swvl1"]: syn.append("swvl1 (suolo)")
@@ -271,10 +379,13 @@ def main():
     test_cells = set(rng.choice(D["n_cells"], size=D["n_cells"] // 5, replace=False).tolist())
     is_test = np.array([c in test_cells for c in call])
     scl = StandardScaler().fit(Xall[~is_test])
-    rf = fit_models(scl.transform(Xall[~is_test]), yall[~is_test])["RandomForest"]
-    sco = proba(rf, scl.transform(Xall[is_test]))
-    print("celle held-out (mai viste in train): %s" % sorted(test_cells))
-    print("RandomForest su celle nuove: F1=%.3f  PR-AUC=%.3f" % (
+    mm = fit_models(scl.transform(Xall[~is_test]), yall[~is_test])
+    name = "RandomForest" if "RandomForest" in mm else "LogReg"   # RF saltata se train enorme
+    sco = proba(mm[name], scl.transform(Xall[is_test]))
+    print("celle held-out (mai viste in train): %s" % (
+        sorted(test_cells) if len(test_cells) <= 25 else "%d su %d" % (len(test_cells), D["n_cells"])))
+    print("%s su celle nuove: F1=%.3f  PR-AUC=%.3f" % (
+        name,
         f1_score(yall[is_test], (sco >= 0.5).astype(int), zero_division=0),
         average_precision_score(yall[is_test], sco)))
     print("=> molto piu' alto dello split TEMPORALE (vedi notebook): le celle 'nuove' sono")
@@ -326,7 +437,8 @@ def main():
     ax.plot([0, 1], [0, 1], "k--", label="perfetta")
     ax.plot(xs, ys, "o-", label="LogReg+z500 calibrato")
     ax.set_xlabel("probabilita' predetta"); ax.set_ylabel("frequenza reale")
-    ax.set_title("Reliability diagram (test 2022-2023)"); ax.legend(); ax.grid(True)
+    ax.set_title("Reliability diagram (test %d-%d)" % (test_years.min(), test_years.max()))
+    ax.legend(); ax.grid(True)
     img = f"reliability{args.img_suffix}.png"
     fig.tight_layout(); fig.savefig(os.path.join(IMAGES, img), dpi=150)
     print(f"  -> reliability salvato in images/early_warning/{img}")

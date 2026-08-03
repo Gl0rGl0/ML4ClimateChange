@@ -3,6 +3,8 @@
 !data/era5_daily_enriched_2018_2023.nc
 .venv/
 .DS_Store
+# appunti personali, non fanno parte della consegna
+GUIDA_PERSONALE.md
 __pycache__/
 .claude/
 
@@ -15,3 +17,5 @@ data/om_cache/
 
 results_local/*
 results_early_warning/*
+# chiavi/segreti locali (mai versionati)
+.secrets/
