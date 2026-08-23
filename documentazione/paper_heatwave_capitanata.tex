@@ -94,7 +94,9 @@ Nel progetto sono state implementate e confrontate due definizioni di target bin
 
 \begin{itemize}
     \item \textbf{Variante CTX90pct di Perkins \& Alexander (2013) (\texttt{--label pa}, Target Principale)}: Un giorno $t$ per una cella $c$ è classificato come ``ondata di calore'' ($y=1$) se la temperatura massima $T_{max}(c, t)$ supera il \textbf{$90^\circ$ percentile ($P90$) calcolato specificamente per quel giorno dell'anno} --- stimato aggregando i giorni entro $\pm 15$ giorni di calendario attorno al \textit{day-of-year}, per una finestra complessiva di 31 giorni --- per \textbf{almeno 3 giorni consecutivi}. Questa definizione misura l'estremo termico \textit{relativo} alla stagione (catturando anche canicole anomale primaverili o tardo-estive).
-    \item \textbf{P90 Piatto (\texttt{--label flat}, Target Storico)}: Un giorno $t$ è in canicola se $T_{max}(c, t)$ supera un unico valore soglia $P90$ calcolato su tutto l'anno per quella cella per $\ge 3$ giorni consecutivi. Utilizzato per il confronto diretto con la pipeline del Po.
+    \item \textbf{P90 Piatto (\texttt{--label flat}, Target Storico)}: Un giorno $t$ è marcato positivo se $T_{max}(c, t)$ supera un unico valore soglia $P90$, calcolato per quella cella su tutto l'anno, ed è preceduto da almeno due giorni parimenti sopra soglia. Utilizzato per il confronto diretto con la pipeline sviluppata sul bacino del Po.
+
+    Le due definizioni differiscono per \textit{due} aspetti, non soltanto per la soglia: oltre al percentile (stagionale contro annuale) cambia la convenzione di marcatura. Il target Perkins \& Alexander marca l'intera sequenza non appena essa raggiunge i tre giorni, mentre il target a soglia piatta marca solo dal terzo giorno in avanti, lasciando negativi i due giorni iniziali di ogni evento. Adottando anche per quest'ultimo la marcatura dell'intera sequenza i positivi aumenterebbero del 37.7\% e la prevalenza sul test passerebbe da 0.126 a 0.158. Il confronto fra i due target in \S\ref{sec:evaluation} va quindi inteso come confronto fra due \textit{definizioni operative} complete.
 \end{itemize}
 
 \paragraph{Scostamento dichiarato rispetto all'indice pubblicato.}
@@ -334,7 +336,7 @@ Majority (sempre 0) & 0.000 & 0.500 & 0.126 & $-0.614$ \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{../images/early_warning/fig_stagionalita_target.png}
-\caption{Distribuzione mensile dei giorni-cella positivi secondo le due definizioni di target (1950--2024). Il target a soglia piatta concentra l'82\% degli eventi in luglio e agosto e non ne produce alcuno da ottobre a maggio; il target Perkins \& Alexander li distribuisce su tutto l'anno, con appena il 35\% in giugno--agosto. E' la ragione per cui la sola stagionalita' basta a prevedere buona parte del primo e quasi nulla del secondo.}
+\caption{Distribuzione mensile dei giorni-cella positivi secondo le due definizioni di target (1950--2024). Il target a soglia piatta concentra l'82.3\% degli eventi in luglio e agosto, ne produce una quota trascurabile a maggio e ottobre (0.4\% complessivo) e nessuno da novembre ad aprile; il target Perkins \& Alexander li distribuisce su tutti i mesi, con il 35.8\% in giugno--agosto. E' la ragione per cui la sola stagionalita' basta a prevedere buona parte del primo e quasi nulla del secondo.}
 \label{fig:stagionalita}
 \end{figure}
 
@@ -347,7 +349,7 @@ Se ne trae una conseguenza generale, valida oltre questo caso di studio: \textbf
 Lo studio dello skill al variare dell'orizzonte di previsione è stato condotto durante la fase di messa a punto della pipeline sul \textbf{bacino del Po} (test 2022--2023), l'unico contesto in cui il modello è stato riaddestrato per ciascun orizzonte. I valori di Tabella \ref{tab:leadtime} si riferiscono pertanto a quel dominio e non alla Capitanata; sono riportati perché documentano il comportamento qualitativo della pipeline, non come risultato del caso di studio.
 
 \begin{table}[htbp]
-\caption{Decadimento dello skill (F1) al variare del lead-time: modello \textit{vs} persistenza. \textbf{Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}
+\caption{Decadimento dello skill (F1) al variare del lead-time: modello \textit{vs} persistenza. \textbf{Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico). Serie omogenea, ottenuta con il modello sulle sole feature termiche riaddestrato a ciascun orizzonte}
 \label{tab:leadtime}
 \centering
 \begin{tabular}{cccc}
@@ -355,7 +357,7 @@ Lo studio dello skill al variare dell'orizzonte di previsione è stato condotto 
 \textbf{Lead-Time} & \textbf{F1 Modello} & \textbf{F1 Persistenza} & \textbf{Uplift Netto} \\
 \midrule
 +1 giorno & 0.838 & \textbf{0.850} & $-0.012$ \\
-\textbf{+3 giorni} & \textbf{0.665} & 0.613 & \textbf{$+0.052$} \\
+\textbf{+3 giorni} & \textbf{0.644} & 0.613 & \textbf{$+0.031$} \\
 +5 giorni & 0.595 & 0.503 & \textbf{$+0.092$} \\
 +7 giorni & 0.566 & 0.454 & \textbf{$+0.113$} \\
 +10 giorni & 0.508 & 0.366 & \textbf{$+0.142$} \\
@@ -368,7 +370,7 @@ Sul Po l'andamento è netto: a $+1$ giorno la regola banale di persistenza è im
 Sulla Capitanata il lato \textit{persistenza} di questa curva è stato misurato ed è riportato in Tabella \ref{tab:pers_capitanata}: il decadimento è ancora più rapido che sul Po, coerentemente con un target relativo alla stagione, i cui eventi sono più brevi e meno persistenti di quelli individuati da una soglia fissa.
 
 \begin{table}[htbp]
-\caption{Decadimento del baseline di persistenza sulla \textbf{Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}
+\caption{Decadimento del baseline di persistenza sulla \textbf{Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale circa 0.148 a ogni orizzonte, da 0.1483 a $+1$ a 0.1466 a $+10$}
 \label{tab:pers_capitanata}
 \centering
 \begin{tabular}{lccccc}
@@ -396,7 +398,7 @@ Mediante calibrazione di Platt (\texttt{CalibratedClassifierCV} con \texttt{meth
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.60\textwidth]{../images/early_warning/reliability_capitanata.png}
-\caption{Diagramma di affidabilita' del modello calibrato sul test 2018--2024 (target Perkins \& Alexander). La curva giace sopra la bisettrice su tutto il tratto di basse probabilita': a una probabilita' predetta di 0.25 corrisponde una frequenza osservata di circa 0.39. Il modello sotto-prevede sistematicamente.}
+\caption{Diagramma di affidabilita' del modello calibrato sul test 2018--2024 (target Perkins \& Alexander). La curva giace sopra la bisettrice su tutto il tratto di bassa probabilita', dove ricade la quasi totalita' dei campioni: a una probabilita' predetta di 0.25 corrisponde una frequenza osservata di circa 0.39. Oltre 0.55 la relazione si inverte e il modello sovrastima lievemente, ma su un numero di casi molto ridotto.}
 \label{fig:reliability}
 \end{figure}
 
@@ -407,7 +409,7 @@ Mediante calibrazione di Platt (\texttt{CalibratedClassifierCV} con \texttt{meth
 \label{fig:shift}
 \end{figure}
 
-Resta da segnalare un limite di calibrazione già osservabile nei diagrammi di affidabilità: poiché le soglie climatologiche sono stimate sul periodo 1950--2010 e il test cade in un periodo sensibilmente più caldo, il modello \textbf{sotto-prevede sistematicamente} la probabilità di evento. La prevalenza passa infatti da 0.047 nel train a 0.148 nel test: il metro di ``eccezionalità'' è fermo su un clima che non esiste più.
+Resta da segnalare un limite di calibrazione già osservabile nei diagrammi di affidabilità: poiché le soglie climatologiche sono stimate sul periodo 1950--2010 e il test cade in un periodo sensibilmente più caldo, il modello \textbf{sotto-prevede} la probabilità di evento nell'intervallo di bassa probabilità, dove ricade la quasi totalità dei campioni. La prevalenza passa infatti da 0.047 nel train a 0.148 nel test: il metro di ``eccezionalità'' è fermo su un clima che non esiste più.
 
 \section{Traduzione Operativa e Prototipo di Visualizzazione}
 \label{sec:viz}
@@ -440,7 +442,7 @@ Le scoperte principali includono:
 \subsection{Limiti dello studio}
 
 \begin{itemize}
-    \item \textbf{Indipendenza dei campioni}: le 513 celle a $0.1^\circ$ coprono un'area contigua e condividono in larga misura la stessa situazione sinottica. I 1.31 milioni di campioni giorno-cella non sono altrettante osservazioni indipendenti; gli intervalli di confidenza, pur calcolati a blocchi annuali, restano ottimistici. Una validazione \textit{leave-cells-out} conferma il punto: su celle mai viste in addestramento, ma negli stessi giorni, la PR-AUC sale a 0.252 contro 0.398 dello split temporale, perché le celle nuove sono predette dalle vicine.
+    \item \textbf{Indipendenza dei campioni}: le 513 celle a $0.1^\circ$ coprono un'area contigua e condividono in larga misura la stessa situazione sinottica. I 1.31 milioni di campioni giorno-cella non sono altrettante osservazioni indipendenti; gli intervalli di confidenza, pur calcolati a blocchi annuali, restano ottimistici. Una validazione \textit{leave-cells-out} (addestramento su 411 celle, test sulle 102 rimanenti mai viste) restituisce PR-AUC 0.252. Il confronto con lo 0.398 dello split temporale non è però diretto, perché la verifica spaziale è calcolata sull'intero periodo 1950--2024, dove la prevalenza del target vale 0.062 anziché 0.148. Rapportati ai rispettivi no-skill, i due valori corrispondono a un guadagno di $4.0\times$ per lo split spaziale contro $2.7\times$ per quello temporale: valutare nello spazio senza separare nel tempo risulta quindi più ottimistico, perché le celle ``nuove'' sono predette da quelle adiacenti negli stessi giorni. È la conferma che lo split temporale è la scelta corretta.
     \item \textbf{Metriche per giorno-cella}: precision e recall qui riportate contano campioni giorno-cella, non ondate di calore distinte. Una metrica per evento richiederebbe di definire formalmente quando un evento si considera intercettato e come unificare eventi simultanei su celle diverse; non è stata introdotta.
     \item \textbf{Dominio geografico}: il box $[40^\circ$--$43^\circ N, 14^\circ$--$17.5^\circ E]$ copre un'area terrestre di gran lunga superiore ai circa $4.400$ km$^2$ del distretto irriguo. I risultati descrivono la Puglia settentrionale e l'area vasta circostante, non il solo perimetro consortile.
     \item \textbf{Confronto fra architetture}: eseguito su un protocollo diverso (test 2022--2024), senza ricerca di iper-parametri, senza intervalli di confidenza e senza seed fissato per PyTorch; non è riproducibile bit-per-bit ed è presentato come indicazione preliminare.

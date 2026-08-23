@@ -43,7 +43,7 @@ misura, per il modello finale LogReg + z500 calibrata a LEAD +3 sul test 2018–
 
 I valori della Tabella 4 non corrispondono a nessuna delle due varianti Capitanata. Corrispondono
 invece riga per riga alla tabella finale di `REVIEW.md` §8, che riporta la **demo sul bacino del
-Po, test 2022–2023**. Lo stesso vale per la Tabella 5 (lead-time): i valori 0.838/0.850,
+Po, test 2022–2023**. (la quinta, la riga LSTM, veniva dalla Tabella 1 Capitanata: la vecchia tabella era quindi un ibrido Po+Capitanata). Lo stesso vale per la Tabella 5 (lead-time): i valori 0.838/0.850,
 0.665/0.613, 0.595/0.503, 0.566/0.454, 0.508/0.366 sono quelli di `REVIEW.md` §4.
 
 **Riscontro interno al paper.** La Tabella 4 attribuisce al baseline *Majority* una PR-AUC di
@@ -144,7 +144,7 @@ prevalenza 0.201) oppure rigenerarle con `--val-end 2017`.
 
 - `data/eval_capitanata.log` — run ufficiale label PA, job SLURM 1828, con CI bootstrap
 - `data/eval_capitanata_flat.log` — run ufficiale label flat, job SLURM 1830
-- `data/capitanata_models_eval.log`, `data/capitanata_models_v2_eval.log` — tabelle V1 e V2
+- `data/capitanata_models_v2_eval.log` — tabella V2. **Il log del benchmark V1 non esiste in locale né nel repo**: sta solo sul cluster (`~/cesari/ml4climate/logs/`), quindi la Tabella 1 resta priva di artefatto verificabile
 - `REVIEW.md` §4 e §8 — origine dei valori delle Tabelle 4 e 5 (demo Po)
 - `PLANNING.md` — audit dell'11 agosto 2026, che aveva già segnalato lo scarto fra split
   dichiarato ed eseguito (P0.4) e la scelta della soglia sul test (P0.3)
@@ -180,3 +180,28 @@ quattro figure, senza alcun numero scritto nel codice:
 
 Il paper ne contiene ora cinque: le quattro rigenerate più il reliability diagram del run
 ufficiale. Tutte rifacibili con un comando.
+
+---
+
+## Revisione indipendente (2026-08-23, modello Fable 5)
+
+Le correzioni sopra sono state sottoposte a un revisore avversariale incaricato di smontarle.
+Esito: l'accusa iniziale è confermata, ogni numero nuovo ricalcolato dai dati grezzi è risultato
+esatto, e i due nuovi script sono allineati alla costruzione dei campioni di `honest_eval.py`
+(nessun off-by-one negli indici della persistenza). Sono però emersi **sei difetti**, tutti
+corretti subito dopo e verificati numericamente in proprio:
+
+| Difetto | Correzione |
+|---|---|
+| La frase sulla *leave-cells-out* diceva che la PR-AUC «sale a 0.252 contro 0.398»: 0.252 è più basso, e i due valori non sono confrontabili perché la verifica spaziale gira su tutto il 1950–2024 (`honest_eval.py:377` impila train e test) | Riscritta col confronto corretto rispetto ai rispettivi no-skill: prevalenza 0.062 contro 0.148, guadagno 4.0× contro 2.7× |
+| Tabella lead-time (Po): la riga +3 valeva 0.665, dal modello **con** z500, mentre le altre righe venivano dallo sweep **senza** z500 | Riga +3 riportata a 0.644, uplift +0.031; didascalia che dichiara la serie omogenea |
+| Didascalia stagionalità: «nessun evento da ottobre a maggio» | Falso: maggio 0.37%, ottobre 0.01%. Lo zero vale da novembre ad aprile |
+| «appena il 35% in giugno–agosto» | Valore esatto 35.8% |
+| Didascalia persistenza: «no-skill 0.148 a ogni orizzonte» | A +10 vale 0.1466; ora dichiarato l'intervallo |
+| Didascalia reliability: «sotto-prevede sistematicamente» | Oltre p≈0.55 la curva si inverte; ora circoscritto al tratto di bassa probabilità |
+
+Il revisore ha inoltre segnalato un problema **preesistente** e mai notato: il paper descriveva la
+label piatta come «≥3 giorni consecutivi», mentre il codice marca solo dal terzo giorno in avanti.
+Le due label differiscono quindi per soglia **e** per convenzione di marcatura (con la marcatura
+per sequenza intera i positivi salirebbero del 37.7\% e la prevalenza da 0.126 a 0.158). La §2.2
+ora lo dichiara.
