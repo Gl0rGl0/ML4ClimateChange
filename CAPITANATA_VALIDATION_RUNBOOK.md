@@ -83,6 +83,19 @@ Richiede 40 CPU e 64 GB. La stima prudente seriale e' `24-70 h`, con limiti di
 2 ore per prepare, 20 ore per reduced e 47 ore e 30 minuti per full. Gli output
 restano negli stessi percorsi e riportano host, versioni e job ID nei metadati.
 
+Se il reduced fallisce dopo il completamento di `prepared/`, gli artefatti del
+fallimento vanno conservati e il retry deve scrivere in directory nuove:
+
+```bash
+export ML4CC_GIT_REVISION=<commit-locale>
+bash "$RUN_ROOT/src/code/heatwave/submit_capitanata_retry_cpu.sh" \
+  "$RUN_ROOT" svm_serial
+```
+
+La calibrazione SVM usa intenzionalmente `n_jobs=1`: sul nodo del corso i pool
+`loky` hanno prodotto errori sui semafori POSIX. Random Forest continua invece a
+usare tutti e soltanto i core assegnati da SLURM.
+
 ## Controlli e artefatti
 
 Prima del submit eseguire:

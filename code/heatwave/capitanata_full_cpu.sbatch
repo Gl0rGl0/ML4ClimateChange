@@ -10,6 +10,8 @@
 set -euo pipefail
 
 : "${ML4CC_RUN_ROOT:?ML4CC_RUN_ROOT non definita}"
+reduced_output="${ML4CC_REDUCED_OUTPUT_DIR:-results/reduced}"
+full_output="${ML4CC_FULL_OUTPUT_DIR:-results/full}"
 
 cd "$ML4CC_RUN_ROOT"
 source /home/dlstudenti/mldm/cesari/venv/bin/activate
@@ -22,9 +24,9 @@ echo "job=$SLURM_JOB_ID host=$(hostname) stage=full_cpu start=$(date --iso-8601=
 python -c 'import torch; print("torch", torch.__version__, "threads", torch.get_num_threads())'
 /usr/bin/time -v python -u src/run_capitanata_benchmark.py \
     --prepared-dir prepared \
-    --output-dir results/full \
+    --output-dir "$full_output" \
     --experiment full \
-    --hyperparameters-from results/reduced/selected_hyperparameters.json \
+    --hyperparameters-from "$reduced_output/selected_hyperparameters.json" \
     --max-epochs 15 \
     --patience 3 \
     --batch-size 4096 \

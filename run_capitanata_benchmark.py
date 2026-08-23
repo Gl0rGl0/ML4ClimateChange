@@ -166,7 +166,10 @@ def create_model(name: str, config: dict):
             method="sigmoid",
             cv=3,
             ensemble=False,
-            n_jobs=allocated_cpus(),
+            # Sul cluster i processi loky usati per parallelizzare i tre fold
+            # hanno perso i semafori POSIX e sono terminati. Il percorso
+            # seriale e' piu' lento, ma riproducibile e con memoria prevedibile.
+            n_jobs=1,
         )
     raise ValueError(f"Modello sklearn sconosciuto: {name}")
 
