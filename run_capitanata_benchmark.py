@@ -95,6 +95,10 @@ TUNING_GRIDS = {
 }
 
 
+def allocated_cpus() -> int:
+    return max(1, int(os.environ.get("SLURM_CPUS_PER_TASK", os.cpu_count() or 1)))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared-dir", type=Path, required=True)
@@ -146,7 +150,7 @@ def create_model(name: str, config: dict):
             n_estimators=int(config["n_estimators"]),
             max_depth=config["max_depth"],
             min_samples_leaf=int(config["min_samples_leaf"]),
-            n_jobs=-1,
+            n_jobs=allocated_cpus(),
             **common,
         )
     if name == "svm_rbf":
@@ -157,7 +161,13 @@ def create_model(name: str, config: dict):
             cache_size=4096,
             **common,
         )
-        return CalibratedClassifierCV(base, method="sigmoid", cv=3, ensemble=False)
+        return CalibratedClassifierCV(
+            base,
+            method="sigmoid",
+            cv=3,
+            ensemble=False,
+            n_jobs=allocated_cpus(),
+        )
     raise ValueError(f"Modello sklearn sconosciuto: {name}")
 
 

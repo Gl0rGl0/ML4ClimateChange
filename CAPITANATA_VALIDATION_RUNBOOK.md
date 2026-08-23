@@ -66,6 +66,23 @@ full con bootstrap `8-24 h`. Il totale seriale e' quindi circa `14-36 h`; SVM e
 Random Forest sono le componenti meno prevedibili. I limiti richiesti sono 2,
 18 e 36 ore, tutti entro il limite di due giorni della partizione `batch`.
 
+### Fallback CPU quando la T4 non e' disponibile
+
+La variante CPU non cambia dati, modelli, griglie o criteri di selezione; cambia
+soltanto l'hardware. Va usata quando un job altrui detiene l'unica T4 oltre la
+scadenza del progetto:
+
+```bash
+export ML4CC_GIT_REVISION=<commit-locale>
+bash "$RUN_ROOT/src/code/heatwave/submit_capitanata_validation_cpu.sh" \
+  "$RUN_ROOT" \
+  /home/dlstudenti/mldm/cesari/ml4climate/data/era5land_capitanata_1950_2024.nc
+```
+
+Richiede 40 CPU e 64 GB. La stima prudente seriale e' `24-70 h`, con limiti di
+2 ore per prepare, 20 ore per reduced e 47 ore e 30 minuti per full. Gli output
+restano negli stessi percorsi e riportano host, versioni e job ID nei metadati.
+
 ## Controlli e artefatti
 
 Prima del submit eseguire:
