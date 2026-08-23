@@ -38,13 +38,15 @@ anche reliability e 1.000 bootstrap a blocchi per anno per il vincitore.
 
 ## Catena SLURM
 
-I tre job sono collegati con `afterok`:
+I quattro job sono collegati con `afterok`:
 
-1. `capitanata_prepare.sbatch`: calcolo target/feature e materializzazione di
+1. `capitanata_gpu_check.sbatch`: verifica su un nodo T4 che PyTorch abbia il
+   supporto CUDA ed esegue un'operazione minima sulla GPU;
+2. `capitanata_prepare.sbatch`: calcolo target/feature e materializzazione di
    train ridotto, train completo, validation e test comuni;
-2. `capitanata_reduced.sbatch`: tuning e confronto dei sette modelli;
-3. `capitanata_full.sbatch`: sei modelli sul train completo, usando il JSON del
-   punto 2.
+3. `capitanata_reduced.sbatch`: tuning e confronto dei sette modelli;
+4. `capitanata_full.sbatch`: sei modelli sul train completo, usando il JSON del
+   punto 3.
 
 La directory del run deve essere una nuova sottodirectory di
 `/home/dlstudenti/mldm/cesari/ml4climate/runs/`. Lo script di submit rifiuta

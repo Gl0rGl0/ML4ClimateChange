@@ -21,6 +21,7 @@ export MKL_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 
 echo "job=$SLURM_JOB_ID host=$(hostname) stage=reduced start=$(date --iso-8601=seconds)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+python -c 'import torch; assert torch.cuda.is_available(), "PyTorch privo di supporto CUDA"'
 /usr/bin/time -v python -u src/run_capitanata_benchmark.py \
     --prepared-dir prepared \
     --output-dir results/reduced \
