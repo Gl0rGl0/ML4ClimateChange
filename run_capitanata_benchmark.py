@@ -50,6 +50,7 @@ from capitanata_protocol import FEATURE_NAMES, LOOK_BACK, SEED, sha256_file, wri
 
 REDUCED_MODELS = tuple(MODEL_LABELS)
 FULL_MODELS = tuple(model for model in MODEL_LABELS if model != "svm_rbf")
+FULL_EXPERIMENTS = frozenset(("full", "full_tuning"))
 TUNING_GRIDS = {
     "logreg": [
         {"C": 0.3},
@@ -103,15 +104,20 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--experiment", choices=("reduced", "full"), required=True)
+    parser.add_argument(
+        "--experiment", choices=("reduced", "full", "full_tuning"), required=True
+    )
     parser.add_argument(
         "--models",
-        help="Lista separata da virgole; default: tutti (SVM esclusa nel full)",
+        help="Lista separata da virgole; default: tutti (SVM esclusa nei run full)",
     )
     parser.add_argument(
         "--hyperparameters-from",
         type=Path,
-        help="selected_hyperparameters.json del benchmark ridotto; obbligatorio per full",
+        help=(
+            "selected_hyperparameters.json del benchmark ridotto; obbligatorio "
+            "soltanto per full"
+        ),
     )
     parser.add_argument("--max-epochs", type=int, default=15)
     parser.add_argument("--patience", type=int, default=3)
@@ -192,12 +198,21 @@ def scaled_memmap(source: np.ndarray, destination: Path, scaler: StandardScaler)
     return np.load(destination, mmap_mode="r")
 
 
-def load_protocol(prepared_dir: Path, experiment: str):
+def training_data_mode(experiment: str) -> str:
+    """Mappa il tipo di esperimento sulla matrice train materializzata."""
+    if experiment == "reduced":
+        return "reduced"
+    if experiment in FULL_EXPERIMENTS:
+        return "full"
+    raise ValueError(f"Esperimento sconosciuto: {experiment!r}")
+
+
+def load_protocol(prepared_dir: Path, data_mode: str):
     protocol_path = prepared_dir / "data_protocol.json"
     protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
-    if experiment not in protocol["modes"]:
-        raise ValueError(f"I dati preparati non contengono la modalita' {experiment!r}")
-    train_files = protocol["modes"][experiment]["files"]
+    if data_mode not in protocol["modes"]:
+        raise ValueError(f"I dati preparati non contengono la modalita' {data_mode!r}")
+    train_files = protocol["modes"][data_mode]["files"]
     arrays = {
         "X_train": np.load(prepared_dir / train_files["X_train"], mmap_mode="r"),
         "y_train": np.load(prepared_dir / train_files["y_train"], mmap_mode="r"),
@@ -217,8 +232,8 @@ def load_protocol(prepared_dir: Path, experiment: str):
 
 
 def selected_configs(args: argparse.Namespace, models: tuple[str, ...]) -> dict[str, list[dict]]:
-    if args.experiment == "reduced":
-        return {model: TUNING_GRIDS[model] for model in models}
+    if args.experiment in ("reduced", "full_tuning"):
+        return {model: [dict(config) for config in TUNING_GRIDS[model]] for model in models}
     if args.hyperparameters_from is None:
         raise ValueError("--hyperparameters-from e' obbligatorio per l'esperimento full")
     selected = json.loads(args.hyperparameters_from.read_text(encoding="utf-8"))["models"]
@@ -393,13 +408,33 @@ def main() -> None:
         unknown = set(models) - set(MODEL_LABELS)
         if unknown:
             raise ValueError(f"Modelli sconosciuti: {sorted(unknown)}")
-        if args.experiment == "full" and "svm_rbf" in models:
+        if args.experiment in FULL_EXPERIMENTS and "svm_rbf" in models:
             raise ValueError("SVM e' ammessa soltanto nel benchmark ridotto")
         if set(models) & DEEP_MODELS and not HAS_TORCH:
             raise RuntimeError("I modelli deep richiesti necessitano di PyTorch")
 
-        protocol, protocol_path, arrays = load_protocol(args.prepared_dir, args.experiment)
+        data_mode = training_data_mode(args.experiment)
+        protocol, protocol_path, arrays = load_protocol(args.prepared_dir, data_mode)
         configs = selected_configs(args, models)
+        write_json(
+            args.output_dir / "tuning_protocol.json",
+            {
+                "experiment": args.experiment,
+                "training_data_mode": data_mode,
+                "git_revision": revision(),
+                "models": {model: configs[model] for model in models},
+                "configuration_source": (
+                    "repository_tuning_grid"
+                    if args.experiment in ("reduced", "full_tuning")
+                    else str(args.hyperparameters_from.resolve())
+                ),
+                "configuration_selection": "maximum validation PR-AUC per model",
+                "winner_selection": "maximum validation PR-AUC across models",
+                "threshold_selection": "maximum F1 on validation per model",
+                "test_role": "final metrics only; never used for selection",
+                "seed": SEED,
+            },
+        )
         X_train_raw = arrays["X_train"]
         y_train = arrays["y_train"]
         scaler_path = args.output_dir / "standard_scaler.joblib"
@@ -567,7 +602,7 @@ def main() -> None:
                 "model_label": MODEL_LABELS[winner],
                 "selection_metric": "validation_pr_auc",
                 "validation_pr_auc": chosen[winner]["validation_pr_auc"],
-                "official": args.experiment == "full",
+                "official": args.experiment in FULL_EXPERIMENTS,
             },
         )
         save_reliability(y_test, test_scores_by_model[winner], args.output_dir)
@@ -590,6 +625,7 @@ def main() -> None:
                 "completed_at_utc": datetime.now(timezone.utc).isoformat(),
                 "elapsed_seconds": time.time() - started,
                 "experiment": args.experiment,
+                "training_data_mode": data_mode,
                 "models": list(models),
                 "prepared_protocol": str(protocol_path.resolve()),
                 "prepared_protocol_sha256": sha256_file(protocol_path),

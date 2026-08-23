@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -11,7 +12,12 @@ from capitanata_models import metric_values, optimal_f1_threshold  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from run_capitanata_benchmark import create_model  # noqa: E402
+from run_capitanata_benchmark import (  # noqa: E402
+    TUNING_GRIDS,
+    create_model,
+    selected_configs,
+    training_data_mode,
+)
 
 
 class CapitanataModelUtilitiesTest(unittest.TestCase):
@@ -33,6 +39,21 @@ class CapitanataModelUtilitiesTest(unittest.TestCase):
     def test_svm_calibration_does_not_spawn_loky_workers(self):
         model = create_model("svm_rbf", {"C": 1.0, "gamma": "scale"})
         self.assertEqual(model.n_jobs, 1)
+
+    def test_full_tuning_uses_full_train_and_frozen_repository_grid(self):
+        args = SimpleNamespace(experiment="full_tuning", hyperparameters_from=None)
+        models = ("logreg", "lstm")
+        configs = selected_configs(args, models)
+
+        self.assertEqual(training_data_mode(args.experiment), "full")
+        self.assertEqual(configs, {model: TUNING_GRIDS[model] for model in models})
+        self.assertIsNot(configs["logreg"], TUNING_GRIDS["logreg"])
+
+    def test_reduced_remains_the_only_mode_using_reduced_train(self):
+        self.assertEqual(training_data_mode("reduced"), "reduced")
+        self.assertEqual(training_data_mode("full"), "full")
+        with self.assertRaisesRegex(ValueError, "Esperimento sconosciuto"):
+            training_data_mode("typo")
 
 
 if __name__ == "__main__":
