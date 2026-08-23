@@ -12,55 +12,63 @@
 \@writefile{toc}{\contentsline {section}{\numberline {2}Dataset, Target e Feature Engineering}{3}{section.2}\protected@file@percent }
 \newlabel{sec:data}{{2}{3}{Dataset, Target e Feature Engineering}{section.2}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset Climatici Reali Copernicus ERA5-Land e ERA5}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Dominio di analisi. Delle 1.116 celle del box, le 513 di terra (ERA5-Land non copre il mare) sono quelle effettivamente impiegate; il colore riporta la $T_{max}$ media estiva 1950--2024. Si distinguono il promontorio del Gargano, la piana di Foggia (il massimo termico attorno alla stella) e il rilievo appenninico a nord-ovest. Il dominio eccede ampiamente il perimetro del distretto irriguo.}}{4}{figure.1}\protected@file@percent }
+\newlabel{fig:dominio}{{1}{4}{Dominio di analisi. Delle 1.116 celle del box, le 513 di terra (ERA5-Land non copre il mare) sono quelle effettivamente impiegate; il colore riporta la $T_{max}$ media estiva 1950--2024. Si distinguono il promontorio del Gargano, la piana di Foggia (il massimo termico attorno alla stella) e il rilievo appenninico a nord-ovest. Il dominio eccede ampiamente il perimetro del distretto irriguo}{figure.1}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Definizione Rigorosa del Target senza Data Leakage}{4}{subsection.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Scostamento dichiarato rispetto all'indice pubblicato.}{4}{section*.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Feature Engineering e Predittori Sinottici}{4}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Motivazione delle Scelte Modellistiche}{5}{section.3}\protected@file@percent }
-\newlabel{sec:models}{{3}{5}{Motivazione delle Scelte Modellistiche}{section.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Logistic Regression (Linear Baseline)}{5}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Decision Tree e Random Forest}{5}{subsection.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Support Vector Machine (SVM RBF Kernel)}{6}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}PyTorch LSTM Classifier (Recurrent Neural Network)}{6}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}PyTorch 1D-CNN Classifier}{6}{subsection.3.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}PyTorch ResNet1D + Self-Attention (V2)}{7}{subsection.3.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}PyTorch BiLSTM + Attention (V2)}{7}{subsection.3.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Risultati Sperimentali e Benchmark Comparativi}{7}{section.4}\protected@file@percent }
-\newlabel{sec:results}{{4}{7}{Risultati Sperimentali e Benchmark Comparativi}{section.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Protocollo di Validazione Sperimentale}{7}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Due protocolli distinti, dichiarati separatamente.}{7}{section*.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Benchmark V1: Confronto dei 6 Modelli Base}{8}{subsection.4.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Confronto preliminare V1 fra architetture (test \textbf  {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}}{8}{table.1}\protected@file@percent }
-\newlabel{tab:benchmark_v1}{{1}{8}{Confronto preliminare V1 fra architetture (test \textbf {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}{table.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Benchmark V2: Architetture Avanzate e Threshold Tuning}{8}{subsection.4.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Confronto preliminare V2 (test \textbf  {2022--2024}). \textbf  {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}}{8}{table.2}\protected@file@percent }
-\newlabel{tab:benchmark_v2}{{2}{8}{Confronto preliminare V2 (test \textbf {2022--2024}). \textbf {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Ablation Study: Il Contributo del Geopotenziale Z500}{9}{subsection.4.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}}{9}{table.3}\protected@file@percent }
-\newlabel{tab:ablation}{{3}{9}{Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}{table.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{9}{section.5}\protected@file@percent }
-\newlabel{sec:evaluation}{{5}{9}{Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{section.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Confronto con Baseline di Persistenza e Climatologia}{9}{subsection.5.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Modello candidato operativo \textit  {vs} baseline euristici sulla \textbf  {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}}{10}{table.4}\protected@file@percent }
-\newlabel{tab:baselines}{{4}{10}{Modello candidato operativo \textit {vs} baseline euristici sulla \textbf {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}{table.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Effetto della definizione di target}{10}{subsection.5.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}}{10}{table.5}\protected@file@percent }
-\newlabel{tab:baselines_flat}{{5}{10}{Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}{table.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Skill vs. Orizzonte di Previsione (Lead-Time)}{11}{subsection.5.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Decadimento dello skill (F1) al variare del lead-time: modello \textit  {vs} persistenza. \textbf  {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}}{11}{table.6}\protected@file@percent }
-\newlabel{tab:leadtime}{{6}{11}{Decadimento dello skill (F1) al variare del lead-time: modello \textit {vs} persistenza. \textbf {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}{table.6}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Decadimento del baseline di persistenza sulla \textbf  {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}}{11}{table.7}\protected@file@percent }
-\newlabel{tab:pers_capitanata}{{7}{11}{Decadimento del baseline di persistenza sulla \textbf {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}{table.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Calibrazione Probabilistica e Asimmetria dei Costi}{11}{subsection.5.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Traduzione Operativa e Prototipo di Visualizzazione}{12}{section.6}\protected@file@percent }
-\newlabel{sec:viz}{{6}{12}{Traduzione Operativa e Prototipo di Visualizzazione}{section.6}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Confronto grafico del benchmark prestazionale dei modelli sviluppati.}}{13}{figure.1}\protected@file@percent }
-\newlabel{fig:benchmark}{{1}{13}{Confronto grafico del benchmark prestazionale dei modelli sviluppati}{figure.1}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusioni e Prospettive Future}{13}{section.7}\protected@file@percent }
-\newlabel{sec:conclusion}{{7}{13}{Conclusioni e Prospettive Future}{section.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Limiti dello studio}{13}{subsection.7.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Evoluzione della temperatura massima sul dominio, 1950--2024. La media annuale cresce di $+0.23^\circ $C per decennio; la massima assoluta annuale (cella piu' calda del dominio) mostra la variabilita' interannuale su cui il target relativo e' costruito.}}{5}{figure.2}\protected@file@percent }
+\newlabel{fig:trend}{{2}{5}{Evoluzione della temperatura massima sul dominio, 1950--2024. La media annuale cresce di $+0.23^\circ $C per decennio; la massima assoluta annuale (cella piu' calda del dominio) mostra la variabilita' interannuale su cui il target relativo e' costruito}{figure.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Scostamento dichiarato rispetto all'indice pubblicato.}{5}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Feature Engineering e Predittori Sinottici}{5}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Motivazione delle Scelte Modellistiche}{6}{section.3}\protected@file@percent }
+\newlabel{sec:models}{{3}{6}{Motivazione delle Scelte Modellistiche}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Logistic Regression (Linear Baseline)}{6}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Decision Tree e Random Forest}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Support Vector Machine (SVM RBF Kernel)}{7}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}PyTorch LSTM Classifier (Recurrent Neural Network)}{7}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}PyTorch 1D-CNN Classifier}{7}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}PyTorch ResNet1D + Self-Attention (V2)}{8}{subsection.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}PyTorch BiLSTM + Attention (V2)}{8}{subsection.3.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Risultati Sperimentali e Benchmark Comparativi}{8}{section.4}\protected@file@percent }
+\newlabel{sec:results}{{4}{8}{Risultati Sperimentali e Benchmark Comparativi}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Protocollo di Validazione Sperimentale}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Due protocolli distinti, dichiarati separatamente.}{8}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Benchmark V1: Confronto dei 6 Modelli Base}{9}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Confronto preliminare V1 fra architetture (test \textbf  {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}}{9}{table.1}\protected@file@percent }
+\newlabel{tab:benchmark_v1}{{1}{9}{Confronto preliminare V1 fra architetture (test \textbf {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Benchmark V2: Architetture Avanzate e Threshold Tuning}{9}{subsection.4.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Confronto preliminare V2 (test \textbf  {2022--2024}). \textbf  {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}}{9}{table.2}\protected@file@percent }
+\newlabel{tab:benchmark_v2}{{2}{9}{Confronto preliminare V2 (test \textbf {2022--2024}). \textbf {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Ablation Study: Il Contributo del Geopotenziale Z500}{10}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}}{10}{table.3}\protected@file@percent }
+\newlabel{tab:ablation}{{3}{10}{Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}{table.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{10}{section.5}\protected@file@percent }
+\newlabel{sec:evaluation}{{5}{10}{Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Confronto con Baseline di Persistenza e Climatologia}{10}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Modello candidato operativo \textit  {vs} baseline euristici sulla \textbf  {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}}{11}{table.4}\protected@file@percent }
+\newlabel{tab:baselines}{{4}{11}{Modello candidato operativo \textit {vs} baseline euristici sulla \textbf {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Effetto della definizione di target}{11}{subsection.5.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}}{11}{table.5}\protected@file@percent }
+\newlabel{tab:baselines_flat}{{5}{11}{Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Distribuzione mensile dei giorni-cella positivi secondo le due definizioni di target (1950--2024). Il target a soglia piatta concentra l'82\% degli eventi in luglio e agosto e non ne produce alcuno da ottobre a maggio; il target Perkins \& Alexander li distribuisce su tutto l'anno, con appena il 35\% in giugno--agosto. E' la ragione per cui la sola stagionalita' basta a prevedere buona parte del primo e quasi nulla del secondo.}}{12}{figure.3}\protected@file@percent }
+\newlabel{fig:stagionalita}{{3}{12}{Distribuzione mensile dei giorni-cella positivi secondo le due definizioni di target (1950--2024). Il target a soglia piatta concentra l'82\% degli eventi in luglio e agosto e non ne produce alcuno da ottobre a maggio; il target Perkins \& Alexander li distribuisce su tutto l'anno, con appena il 35\% in giugno--agosto. E' la ragione per cui la sola stagionalita' basta a prevedere buona parte del primo e quasi nulla del secondo}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Skill vs. Orizzonte di Previsione (Lead-Time)}{12}{subsection.5.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Decadimento dello skill (F1) al variare del lead-time: modello \textit  {vs} persistenza. \textbf  {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}}{12}{table.6}\protected@file@percent }
+\newlabel{tab:leadtime}{{6}{12}{Decadimento dello skill (F1) al variare del lead-time: modello \textit {vs} persistenza. \textbf {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Decadimento del baseline di persistenza sulla \textbf  {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}}{13}{table.7}\protected@file@percent }
+\newlabel{tab:pers_capitanata}{{7}{13}{Decadimento del baseline di persistenza sulla \textbf {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}{table.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Calibrazione Probabilistica e Asimmetria dei Costi}{13}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Traduzione Operativa e Prototipo di Visualizzazione}{13}{section.6}\protected@file@percent }
+\newlabel{sec:viz}{{6}{13}{Traduzione Operativa e Prototipo di Visualizzazione}{section.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Diagramma di affidabilita' del modello calibrato sul test 2018--2024 (target Perkins \& Alexander). La curva giace sopra la bisettrice su tutto il tratto di basse probabilita': a una probabilita' predetta di 0.25 corrisponde una frequenza osservata di circa 0.39. Il modello sotto-prevede sistematicamente.}}{14}{figure.4}\protected@file@percent }
+\newlabel{fig:reliability}{{4}{14}{Diagramma di affidabilita' del modello calibrato sul test 2018--2024 (target Perkins \& Alexander). La curva giace sopra la bisettrice su tutto il tratto di basse probabilita': a una probabilita' predetta di 0.25 corrisponde una frequenza osservata di circa 0.39. Il modello sotto-prevede sistematicamente}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Prevalenza annuale del target. Le soglie percentili sono stimate sul solo train 1950--2010: la crescita nel periodo di test non e' un artefatto ma la misura diretta del riscaldamento rispetto a un metro fermo sul clima del passato.}}{14}{figure.5}\protected@file@percent }
+\newlabel{fig:shift}{{5}{14}{Prevalenza annuale del target. Le soglie percentili sono stimate sul solo train 1950--2010: la crescita nel periodo di test non e' un artefatto ma la misura diretta del riscaldamento rispetto a un metro fermo sul clima del passato}{figure.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusioni e Prospettive Future}{15}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{7}{15}{Conclusioni e Prospettive Future}{section.7}{}}
 \bibcite{perkins2013}{1}
 \bibcite{weirich2023}{2}
 \bibcite{copernicus}{3}
 \bibcite{saito2015}{4}
 \bibcite{pytorch}{5}
-\gdef \@abspage@last{14}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Limiti dello studio}{16}{subsection.7.1}\protected@file@percent }
+\gdef \@abspage@last{16}

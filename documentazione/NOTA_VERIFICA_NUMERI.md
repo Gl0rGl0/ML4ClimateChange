@@ -148,3 +148,35 @@ prevalenza 0.201) oppure rigenerarle con `--val-end 2017`.
 - `REVIEW.md` §4 e §8 — origine dei valori delle Tabelle 4 e 5 (demo Po)
 - `PLANNING.md` — audit dell'11 agosto 2026, che aveva già segnalato lo scarto fra split
   dichiarato ed eseguito (P0.4) e la scelta della soglia sul test (P0.3)
+
+---
+
+## Appendice — provenienza delle figure (audit del 2026-08-23)
+
+Delle 18 figure in `images/early_warning/`, solo **due** risultavano generate da un run
+tracciabile sulla Capitanata: `reliability_capitanata.png` e `reliability_capitanata_flat.png`
+(job SLURM 1828 e 1830, dichiarate nei rispettivi log).
+
+Il caso più grave riguardava **l'unica figura presente nel paper**,
+`models_comparison_benchmark.png`: è prodotta da `scratch/plot_model_comparison.py`, dove i
+valori sono scritti a mano in una lista Python (`pr_auc = [0.461, 0.398, ...]`) e non letti da
+alcun dato o log. Era una trascrizione manuale della Tabella 1, destinata a divergere in
+silenzio da essa a ogni correzione. È stata **rimossa** dal paper: duplicava la tabella senza
+aggiungere informazione.
+
+Anche `capitanata_75y_temp_trend.png` e `z500_europe_synoptic_map.png` non hanno uno script che
+le generi. La prima è stata sostituita da una versione rigenerata dai dati; la seconda non è
+usata.
+
+**Rimedio:** nuovo script `figures_capitanata.py`, che produce dal solo NetCDF e dalle etichette
+quattro figure, senza alcun numero scritto nel codice:
+
+| Figura | Cosa mostra |
+|---|---|
+| `fig_dominio.png` | le 513 celle di terra effettivamente usate, con la $T_{max}$ media estiva |
+| `fig_trend_75y.png` | evoluzione della $T_{max}$ 1950–2024, tendenza +0.23 °C/decennio |
+| `fig_stagionalita_target.png` | distribuzione mensile dei positivi con le due label: l'82% della label piatta cade in luglio-agosto contro il 35% in JJA della P&A |
+| `fig_shift_prevalenza.png` | prevalenza annuale del target, con le bande train/val/test |
+
+Il paper ne contiene ora cinque: le quattro rigenerate più il reliability diagram del run
+ufficiale. Tutte rifacibili con un comando.

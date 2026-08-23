@@ -71,6 +71,21 @@ Per garantire il massimo rigore scientifico e la riproducibilità, lo studio uti
     \item \textbf{ERA5 Pressure Levels -- Geopotenziale $Z_{500}$ ($0.25^\circ \approx 25\text{ km}$)}: Dati atmosferici in quota rilevati sul box sinottico europeo $[N\,55^\circ, W\,-5^\circ, S\,32^\circ, E\,28^\circ]$ (1.364 punti di griglia). Il geopotenziale a 500 hPa è stato ridotto a un indice regionale pesato mediante il coseno della latitudine sul dominio $[N\,46^\circ, W\,10^\circ, S\,36^\circ, E\,22^\circ]$.
 \end{enumerate}
 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../images/early_warning/fig_dominio.png}
+\caption{Dominio di analisi. Delle 1.116 celle del box, le 513 di terra (ERA5-Land non copre il mare) sono quelle effettivamente impiegate; il colore riporta la $T_{max}$ media estiva 1950--2024. Si distinguono il promontorio del Gargano, la piana di Foggia (il massimo termico attorno alla stella) e il rilievo appenninico a nord-ovest. Il dominio eccede ampiamente il perimetro del distretto irriguo.}
+\label{fig:dominio}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../images/early_warning/fig_trend_75y.png}
+\caption{Evoluzione della temperatura massima sul dominio, 1950--2024. La media annuale cresce di $+0.23^\circ$C per decennio; la massima assoluta annuale (cella piu' calda del dominio) mostra la variabilita' interannuale su cui il target relativo e' costruito.}
+\label{fig:trend}
+\end{figure}
+
 \subsection{Definizione Rigorosa del Target senza Data Leakage}
 
 Un aspetto metodologico cruciale negli studi climatici è la prevenzione del \textit{data leakage}. Nelle applicazioni reali, le soglie climatologiche devono essere calcolate esclusivamente sul periodo di addestramento (\textit{train set}).
@@ -315,6 +330,14 @@ Majority (sempre 0) & 0.000 & 0.500 & 0.126 & $-0.614$ \\
 \end{tabular}
 \end{table}
 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../images/early_warning/fig_stagionalita_target.png}
+\caption{Distribuzione mensile dei giorni-cella positivi secondo le due definizioni di target (1950--2024). Il target a soglia piatta concentra l'82\% degli eventi in luglio e agosto e non ne produce alcuno da ottobre a maggio; il target Perkins \& Alexander li distribuisce su tutto l'anno, con appena il 35\% in giugno--agosto. E' la ragione per cui la sola stagionalita' basta a prevedere buona parte del primo e quasi nulla del secondo.}
+\label{fig:stagionalita}
+\end{figure}
+
 La PR-AUC del modello passa da 0.398 a \textbf{0.802} senza che cambino dati, feature, split o algoritmo. La spiegazione è nella riga della climatologia: con il target a soglia piatta un predittore che \textbf{non guarda affatto il meteo} --- conosce solo il giorno dell'anno --- raggiunge da solo PR-AUC \textbf{0.608} e ROC-AUC 0.946, mentre con il target Perkins \& Alexander crolla a 0.184 e 0.557. La soglia piatta, essendo unica per l'intero anno, marca quasi esclusivamente giorni estivi: buona parte del compito si riduce a riconoscere la stagione, cosa che le feature di stagionalità $\sin(doy), \cos(doy)$ rendono banale.
 
 Se ne trae una conseguenza generale, valida oltre questo caso di studio: \textbf{i punteggi riportati in letteratura per la previsione di ondate di calore non sono confrontabili fra loro se non è dichiarata la definizione esatta del target}, perché la scelta della soglia può da sola spostare la PR-AUC di oltre 0.4. Il target relativo qui adottato come principale è il più difficile dei due, ed è anche quello agronomicamente più significativo, poiché individua anche gli estremi primaverili e tardo-estivi che colpiscono le colture in fasi fenologiche sensibili.
@@ -369,6 +392,21 @@ In ambito agricolo la matrice dei costi è fortemente asimmetrica:
 
 Mediante calibrazione di Platt (\texttt{CalibratedClassifierCV} con \texttt{method=sigmoid}) le probabilità in uscita dal modello diventano interpretabili come frequenze attese: il Brier Skill Score rispetto alla climatologia passa da valori negativi sulle probabilità grezze a \textbf{$+0.184$} con il target Perkins \& Alexander e a \textbf{$+0.435$} con il target a soglia piatta. È questa la premessa tecnica che consente a un ente di bonifica di fissare soglie di allerta asimmetriche, tarate sul costo relativo di FN e FP, anziché sul valore convenzionale $0.5$.
 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.60\textwidth]{../images/early_warning/reliability_capitanata.png}
+\caption{Diagramma di affidabilita' del modello calibrato sul test 2018--2024 (target Perkins \& Alexander). La curva giace sopra la bisettrice su tutto il tratto di basse probabilita': a una probabilita' predetta di 0.25 corrisponde una frequenza osservata di circa 0.39. Il modello sotto-prevede sistematicamente.}
+\label{fig:reliability}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../images/early_warning/fig_shift_prevalenza.png}
+\caption{Prevalenza annuale del target. Le soglie percentili sono stimate sul solo train 1950--2010: la crescita nel periodo di test non e' un artefatto ma la misura diretta del riscaldamento rispetto a un metro fermo sul clima del passato.}
+\label{fig:shift}
+\end{figure}
+
 Resta da segnalare un limite di calibrazione già osservabile nei diagrammi di affidabilità: poiché le soglie climatologiche sono stimate sul periodo 1950--2010 e il test cade in un periodo sensibilmente più caldo, il modello \textbf{sotto-prevede sistematicamente} la probabilità di evento. La prevalenza passa infatti da 0.047 nel train a 0.148 nel test: il metro di ``eccezionalità'' è fermo su un clima che non esiste più.
 
 \section{Traduzione Operativa e Prototipo di Visualizzazione}
@@ -381,13 +419,6 @@ L'output probabilistico del modello si presta a essere tradotto in una scala di 
     \item \textbf{Arancione ($0.45 \le P < 0.70$)}: Pre-allerta, attivazione riserve idriche secondarie.
     \item \textbf{Rosso ($P \ge 0.70$)}: Allerta critica ondata di calore imminente a $+3$ giorni, erogazione massimizzata negli invasi.
 \end{enumerate}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.85\textwidth]{../images/early_warning/models_comparison_benchmark.png}
-\caption{Confronto grafico del benchmark prestazionale dei modelli sviluppati.}
-\label{fig:benchmark}
-\end{figure}
 
 A corredo del lavoro è stato realizzato un \textbf{prototipo} di interfaccia web, \texttt{map\_visualization.html}, che sovrappone su due livelli la vista sinottica europea del geopotenziale $Z_{500}$ ($0.25^\circ$) e la vista locale delle temperature e delle allerte sulla Capitanata ($0.1^\circ$), con un cursore temporale per scorrere giorno per giorno gli eventi estremi.
 
