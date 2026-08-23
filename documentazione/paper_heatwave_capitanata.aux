@@ -1,5 +1,5 @@
 \relax 
-\providecommand\babel@aux[2]{}
+\providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
 \@nameuse{bbl@beforestart}
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
@@ -7,52 +7,60 @@
 \babel@aux{italian}{}
 \babel@aux{italian}{}
 \citation{perkins2013,weirich2023}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Introduzione e Motivazione}{2}{section.1}\protected@file@percent }
-\newlabel{sec:intro}{{1}{2}{Introduzione e Motivazione}{section.1}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Dataset, Target e Feature Engineering}{2}{section.2}\protected@file@percent }
-\newlabel{sec:data}{{2}{2}{Dataset, Target e Feature Engineering}{section.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset Climatici Reali Copernicus ERA5-Land e ERA5}{2}{subsection.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Definizione Rigorosa del Target senza Data Leakage}{3}{subsection.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Feature Engineering e Predittori Sinottici}{3}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Rationale dei Modelli e Architetture}{3}{section.3}\protected@file@percent }
-\newlabel{sec:models}{{3}{3}{Rationale dei Modelli e Architetture}{section.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Logistic Regression (Linear Baseline)}{4}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Decision Tree e Random Forest}{4}{subsection.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Support Vector Machine (SVM RBF Kernel)}{4}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}PyTorch LSTM Classifier (Recurrent Neural Network)}{4}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}PyTorch 1D-CNN Classifier}{5}{subsection.3.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}PyTorch ResNet1D + Self-Attention (V2)}{5}{subsection.3.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}PyTorch BiLSTM + Attention (V2)}{5}{subsection.3.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Risultati Sperimentali e Benchmark Comparativi}{5}{section.4}\protected@file@percent }
-\newlabel{sec:results}{{4}{5}{Risultati Sperimentali e Benchmark Comparativi}{section.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Protocollo di Validazione Sperimentale}{5}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Benchmark V1: Confronto dei 6 Modelli Base}{6}{subsection.4.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Benchmark Comparativo Ufficiale V1 dei Modelli sul Test Set (2018--2024, $LEAD=+3$ gg, Prevalenza = 0.201)}}{6}{table.1}\protected@file@percent }
-\newlabel{tab:benchmark_v1}{{1}{6}{Benchmark Comparativo Ufficiale V1 dei Modelli sul Test Set (2018--2024, $LEAD=+3$ gg, Prevalenza = 0.201)}{table.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Benchmark V2: Architetture Avanzate e Threshold Tuning}{6}{subsection.4.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Benchmark Comparativo Avanzato V2 con Architetture Deep Learning e Threshold Tuning ($Th_{opt}$)}}{7}{table.2}\protected@file@percent }
-\newlabel{tab:benchmark_v2}{{2}{7}{Benchmark Comparativo Avanzato V2 con Architetture Deep Learning e Threshold Tuning ($Th_{opt}$)}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Ablation Study: Il Ruolo Causale del Geopotenziale Z500}{7}{subsection.4.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}}{7}{table.3}\protected@file@percent }
-\newlabel{tab:ablation}{{3}{7}{Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}{table.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{7}{section.5}\protected@file@percent }
-\newlabel{sec:evaluation}{{5}{7}{Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{section.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Confronto con Baseline di Persistenza e Climatologia}{7}{subsection.5.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Confronto Trasparente del Modello Operativo vs. Baseline Euristici ($LEAD=+3$ gg)}}{7}{table.4}\protected@file@percent }
-\newlabel{tab:baselines}{{4}{7}{Confronto Trasparente del Modello Operativo vs. Baseline Euristici ($LEAD=+3$ gg)}{table.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Vero Punto di Forza: Skill vs. Orizzonte di Previsione (Lead-Time)}{8}{subsection.5.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Decadimento dello Skill (F1) al Variare del Lead-Time: Modello vs. Persistenza}}{8}{table.5}\protected@file@percent }
-\newlabel{tab:leadtime}{{5}{8}{Decadimento dello Skill (F1) al Variare del Lead-Time: Modello vs. Persistenza}{table.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Calibrazione Probabilistica e Asimmetria dei Costi}{8}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Implementazione Operativa e Mappa Web Interattiva}{8}{section.6}\protected@file@percent }
-\newlabel{sec:viz}{{6}{8}{Implementazione Operativa e Mappa Web Interattiva}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduzione e Motivazione}{3}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{3}{Introduzione e Motivazione}{section.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Dataset, Target e Feature Engineering}{3}{section.2}\protected@file@percent }
+\newlabel{sec:data}{{2}{3}{Dataset, Target e Feature Engineering}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset Climatici Reali Copernicus ERA5-Land e ERA5}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Definizione Rigorosa del Target senza Data Leakage}{4}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Scostamento dichiarato rispetto all'indice pubblicato.}{4}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Feature Engineering e Predittori Sinottici}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Motivazione delle Scelte Modellistiche}{5}{section.3}\protected@file@percent }
+\newlabel{sec:models}{{3}{5}{Motivazione delle Scelte Modellistiche}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Logistic Regression (Linear Baseline)}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Decision Tree e Random Forest}{5}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Support Vector Machine (SVM RBF Kernel)}{6}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}PyTorch LSTM Classifier (Recurrent Neural Network)}{6}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}PyTorch 1D-CNN Classifier}{6}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}PyTorch ResNet1D + Self-Attention (V2)}{7}{subsection.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}PyTorch BiLSTM + Attention (V2)}{7}{subsection.3.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Risultati Sperimentali e Benchmark Comparativi}{7}{section.4}\protected@file@percent }
+\newlabel{sec:results}{{4}{7}{Risultati Sperimentali e Benchmark Comparativi}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Protocollo di Validazione Sperimentale}{7}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Due protocolli distinti, dichiarati separatamente.}{7}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Benchmark V1: Confronto dei 6 Modelli Base}{8}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Confronto preliminare V1 fra architetture (test \textbf  {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}}{8}{table.1}\protected@file@percent }
+\newlabel{tab:benchmark_v1}{{1}{8}{Confronto preliminare V1 fra architetture (test \textbf {2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza)}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Benchmark V2: Architetture Avanzate e Threshold Tuning}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Confronto preliminare V2 (test \textbf  {2022--2024}). \textbf  {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:benchmark_v2}{{2}{8}{Confronto preliminare V2 (test \textbf {2022--2024}). \textbf {Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Ablation Study: Il Contributo del Geopotenziale Z500}{9}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}}{9}{table.3}\protected@file@percent }
+\newlabel{tab:ablation}{{3}{9}{Ablation Study dell'Impatto di $Z_{500}$ e Feature Fisiche ($LEAD=+3$ gg)}{table.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{9}{section.5}\protected@file@percent }
+\newlabel{sec:evaluation}{{5}{9}{Valutazione Critica, Skill vs. Lead-Time e Calibrazione}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Confronto con Baseline di Persistenza e Climatologia}{9}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Modello candidato operativo \textit  {vs} baseline euristici sulla \textbf  {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}}{10}{table.4}\protected@file@percent }
+\newlabel{tab:baselines}{{4}{10}{Modello candidato operativo \textit {vs} baseline euristici sulla \textbf {Capitanata}, target Perkins \& Alexander, $LEAD=+3$ gg, test 2018--2024 (prevalenza 0.148)}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Effetto della definizione di target}{10}{subsection.5.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}}{10}{table.5}\protected@file@percent }
+\newlabel{tab:baselines_flat}{{5}{10}{Stessa pipeline, stessi dati, stesso split: effetto del solo cambio di definizione del target ($LEAD=+3$ gg, test 2018--2024, prevalenza 0.126)}{table.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Skill vs. Orizzonte di Previsione (Lead-Time)}{11}{subsection.5.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Decadimento dello skill (F1) al variare del lead-time: modello \textit  {vs} persistenza. \textbf  {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}}{11}{table.6}\protected@file@percent }
+\newlabel{tab:leadtime}{{6}{11}{Decadimento dello skill (F1) al variare del lead-time: modello \textit {vs} persistenza. \textbf {Dominio: bacino del Po}, test 2022--2023 (fase di sviluppo metodologico)}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Decadimento del baseline di persistenza sulla \textbf  {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}}{11}{table.7}\protected@file@percent }
+\newlabel{tab:pers_capitanata}{{7}{11}{Decadimento del baseline di persistenza sulla \textbf {Capitanata} (target Perkins \& Alexander, test 2018--2024). Il no-skill vale 0.148 a ogni orizzonte}{table.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Calibrazione Probabilistica e Asimmetria dei Costi}{11}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Traduzione Operativa e Prototipo di Visualizzazione}{12}{section.6}\protected@file@percent }
+\newlabel{sec:viz}{{6}{12}{Traduzione Operativa e Prototipo di Visualizzazione}{section.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Confronto grafico del benchmark prestazionale dei modelli sviluppati.}}{13}{figure.1}\protected@file@percent }
+\newlabel{fig:benchmark}{{1}{13}{Confronto grafico del benchmark prestazionale dei modelli sviluppati}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusioni e Prospettive Future}{13}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{7}{13}{Conclusioni e Prospettive Future}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Limiti dello studio}{13}{subsection.7.1}\protected@file@percent }
 \bibcite{perkins2013}{1}
 \bibcite{weirich2023}{2}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Confronto grafico del benchmark prestazionale dei modelli sviluppati.}}{9}{figure.1}\protected@file@percent }
-\newlabel{fig:benchmark}{{1}{9}{Confronto grafico del benchmark prestazionale dei modelli sviluppati}{figure.1}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusioni e Prospettive Future}{9}{section.7}\protected@file@percent }
-\newlabel{sec:conclusion}{{7}{9}{Conclusioni e Prospettive Future}{section.7}{}}
 \bibcite{copernicus}{3}
 \bibcite{saito2015}{4}
 \bibcite{pytorch}{5}
-\gdef \@abspage@last{10}
+\gdef \@abspage@last{14}

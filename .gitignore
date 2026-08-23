@@ -25,3 +25,12 @@ results_early_warning/*
 # chiavi/segreti locali (mai versionati)
 .secrets/
 
+# ausiliari latexmk
+documentazione/*.fls
+documentazione/*.fdb_latexmk
+
+# eccezione: i log di valutazione citati dal paper come fonte dei numeri
+# (poche KB di testo, contengono comando, split e CI: servono alla riproducibilita')
+!data/eval_capitanata.log
+!data/eval_capitanata_flat.log
+!data/baselines_capitanata.log
