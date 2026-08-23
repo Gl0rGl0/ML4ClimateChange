@@ -37,6 +37,32 @@ circa 11,4 milioni di righe disponibili. Include gli stessi modelli tranne SVM.
 Il suo vincitore, scelto per PR-AUC di validation, e' quello ufficiale. Non si
 deve confrontare direttamente la SVM ridotta con i modelli full.
 
+### Full tuning approvato il 24 agosto 2026
+
+Il pilot ha mostrato che gli iperparametri deep scelti su 50.000 righe non si
+trasferiscono necessariamente al train completo: tutte le reti full hanno avuto la
+migliore validation alla prima epoca. Il successivo esperimento `full_tuning` prova
+direttamente sugli 11,4 milioni di esempi le stesse griglie gia' dichiarate in
+`TUNING_GRIDS`, senza aggiungere modelli, feature o configurazioni guidate dal test.
+
+- Modelli: i sei modelli full; SVM resta esclusa.
+- Griglia: 3 LogReg, 6 Decision Tree, 4 Random Forest, 2 LSTM, 2 CNN e 2 BiLSTM.
+- Tuning, early stopping, soglia e vincitore: sola validation `2011-2017`.
+- Test `2018-2024`: metriche finali soltanto, mai criterio di selezione.
+- Output: directory nuova; il pilot e i suoi artefatti non vengono sovrascritti.
+
+Il test del pilot e' gia' stato osservato. Per questo griglia e criterio sono
+congelati nel commit precedente al submit e il nuovo run non deve essere modificato
+in risposta a quei risultati.
+
+Da una nuova directory di run che contenga `src/` e un `prepared/` valido:
+
+```bash
+export ML4CC_GIT_REVISION=<commit-locale>
+bash "$RUN_ROOT/src/code/heatwave/submit_capitanata_full_tuning_cpu.sh" \
+  "$RUN_ROOT" frozen_grid
+```
+
 Entrambe le tabelle riportano risultati annuali e JJA, soglia scelta e soglia
 fissa 0.5, ROC-AUC, PR-AUC, F1, precision, recall, Brier e Brier Skill Score. Sono
 incluse le baseline persistence, climatologia e majority. Il run full produce
