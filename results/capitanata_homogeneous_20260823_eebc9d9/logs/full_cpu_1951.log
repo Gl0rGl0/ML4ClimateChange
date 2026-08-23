@@ -1,0 +1,69 @@
+job=1951 host=corso-informatica-t4 stage=full_cpu start=2026-08-23T20:58:59+02:00
+torch 2.13.0+cpu threads 40
+Fit StandardScaler su 11,425,023 righe train-only
+[1/6] Logistic Regression: 1 configurazioni
+  config 1: {'C': 0.3}
+    validation PR-AUC=0.31419, tempo=591.3s
+[2/6] Decision Tree: 1 configurazioni
+  config 1: {'max_depth': 5, 'min_samples_leaf': 20}
+    validation PR-AUC=0.27145, tempo=663.8s
+[3/6] Random Forest: 1 configurazioni
+  config 1: {'max_depth': None, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.29300, tempo=597.7s
+[4/6] LSTM: 1 configurazioni
+  config 1: {'dropout': 0.1, 'hidden_dim': 32, 'learning_rate': 0.003, 'num_layers': 1}
+      epoch 01: loss=0.81470, validation PR-AUC=0.28035
+      epoch 02: loss=0.63268, validation PR-AUC=0.27454
+      epoch 03: loss=0.56847, validation PR-AUC=0.25065
+      epoch 04: loss=0.53358, validation PR-AUC=0.24762
+    validation PR-AUC=0.28035, tempo=1623.1s
+[5/6] 1D-CNN: 1 configurazioni
+  config 1: {'dropout': 0.2, 'hidden_dim': 32, 'learning_rate': 0.003}
+      epoch 01: loss=0.87100, validation PR-AUC=0.32943
+      epoch 02: loss=0.74404, validation PR-AUC=0.30056
+      epoch 03: loss=0.69381, validation PR-AUC=0.29392
+      epoch 04: loss=0.66533, validation PR-AUC=0.27241
+    validation PR-AUC=0.32943, tempo=902.6s
+[6/6] BiLSTM + Attention: 1 configurazioni
+  config 1: {'dropout': 0.2, 'hidden_dim': 32, 'learning_rate': 0.003}
+      epoch 01: loss=0.76878, validation PR-AUC=0.28705
+      epoch 02: loss=0.52065, validation PR-AUC=0.26378
+      epoch 03: loss=0.43942, validation PR-AUC=0.26710
+      epoch 04: loss=0.39774, validation PR-AUC=0.26468
+    validation PR-AUC=0.28705, tempo=2380.3s
+Bootstrap a blocchi per anno del vincitore: 1000 repliche
+    bootstrap 100/1000
+    bootstrap 200/1000
+    bootstrap 300/1000
+    bootstrap 400/1000
+    bootstrap 500/1000
+    bootstrap 600/1000
+    bootstrap 700/1000
+    bootstrap 800/1000
+    bootstrap 900/1000
+    bootstrap 1000/1000
+Completato. Vincitore su validation: 1D-CNN
+	Command being timed: "python -u src/run_capitanata_benchmark.py --prepared-dir prepared --output-dir results/full_svm_serial --experiment full --hyperparameters-from results/reduced_svm_serial/selected_hyperparameters.json --max-epochs 15 --patience 3 --batch-size 4096 --inference-batch-size 16384 --num-workers 8 --bootstrap 1000"
+	User time (seconds): 185927.00
+	System time (seconds): 15141.59
+	Percent of CPU this job got: 2493%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:14:23
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 33087280
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 682663616
+	Voluntary context switches: 41132187
+	Involuntary context switches: 661115
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 9342600
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+job=1951 stage=full_cpu end=2026-08-23T23:13:25+02:00

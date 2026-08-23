@@ -1,0 +1,22 @@
+model,config_index,parameters,validation_pr_auc,best_epoch,elapsed_seconds
+logreg,1,"{""C"": 0.3}",0.315969138526048,,5.394387722015381
+logreg,2,"{""C"": 1.0}",0.3157848329496265,,5.4863128662109375
+logreg,3,"{""C"": 3.0}",0.3159089074086225,,6.608110427856445
+decision_tree,1,"{""max_depth"": 5, ""min_samples_leaf"": 1}",0.2612792387793042,,2.783457040786743
+decision_tree,2,"{""max_depth"": 5, ""min_samples_leaf"": 20}",0.26153991592573966,,2.777400493621826
+decision_tree,3,"{""max_depth"": 10, ""min_samples_leaf"": 1}",0.2407359010988342,,4.819887399673462
+decision_tree,4,"{""max_depth"": 10, ""min_samples_leaf"": 20}",0.25157772448614346,,4.734489917755127
+decision_tree,5,"{""max_depth"": null, ""min_samples_leaf"": 1}",0.1273274654412177,,7.149482488632202
+decision_tree,6,"{""max_depth"": null, ""min_samples_leaf"": 20}",0.20505895539006586,,5.9362194538116455
+random_forest,1,"{""max_depth"": 10, ""min_samples_leaf"": 1, ""n_estimators"": 100}",0.30260287558818105,,2.84403133392334
+random_forest,2,"{""max_depth"": 10, ""min_samples_leaf"": 20, ""n_estimators"": 100}",0.3005573463651668,,2.7443134784698486
+random_forest,3,"{""max_depth"": null, ""min_samples_leaf"": 1, ""n_estimators"": 100}",0.26996347660655595,,3.2513720989227295
+random_forest,4,"{""max_depth"": null, ""min_samples_leaf"": 20, ""n_estimators"": 100}",0.30871644074741217,,2.818375587463379
+svm_rbf,1,"{""C"": 1.0, ""gamma"": ""scale""}",0.3170735899706868,,3278.385188102722
+svm_rbf,2,"{""C"": 10.0, ""gamma"": ""scale""}",0.2826301923803878,,2440.1683118343353
+lstm,1,"{""dropout"": 0.1, ""hidden_dim"": 32, ""learning_rate"": 0.003, ""num_layers"": 1}",0.3259236448228626,11.0,99.13464426994324
+lstm,2,"{""dropout"": 0.2, ""hidden_dim"": 64, ""learning_rate"": 0.001, ""num_layers"": 2}",0.31768002292681974,14.0,155.703675031662
+cnn,1,"{""dropout"": 0.2, ""hidden_dim"": 32, ""learning_rate"": 0.003}",0.308399945795543,12.0,98.14281463623047
+cnn,2,"{""dropout"": 0.2, ""hidden_dim"": 64, ""learning_rate"": 0.001}",0.2209920450853126,1.0,26.49268341064453
+bilstm_attention,1,"{""dropout"": 0.2, ""hidden_dim"": 32, ""learning_rate"": 0.003}",0.3402122690503465,14.0,258.37609219551086
+bilstm_attention,2,"{""dropout"": 0.2, ""hidden_dim"": 64, ""learning_rate"": 0.001}",0.32053699787328255,13.0,365.8796889781952

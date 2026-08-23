@@ -1,4 +1,13 @@
 # RISULTATI SPERIMENTALI & BENCHMARK MODELLI ML
+
+> **Avvertenza (24 agosto 2026):** questo file descrive benchmark storici con
+> split e procedure differenti e non e' la fonte canonica del confronto omogeneo.
+> Il run cluster riproducibile del 23 agosto, con train/validation/test separati,
+> tuning validation-only e artefatti grezzi, e' documentato in
+> [`results/capitanata_homogeneous_20260823_eebc9d9/`](results/capitanata_homogeneous_20260823_eebc9d9/).
+> Quel full e' il pilot precedente al full tuning approvato il 24 agosto; non
+> combinare numeri fra i due protocolli.
+
 ## Early-Warning Ondate di Calore in Capitanata (1950–2024, 75 Anni)
 
 **Progetto**: AI4WATER — Distretto Irriguo della Capitanata / Gargano  

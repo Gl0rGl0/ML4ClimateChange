@@ -6,6 +6,13 @@ evapotraspirativa e irrigua: anticiparle di qualche giorno supporta la gestione 
 idriche. La Capitanata è il **Capitanata Coastal Irrigation District**, l'unico sito italiano del
 progetto **AI4WATER** (*Proposta 6 — Open Data Climatici*, con i modelli della *Proposta 3*).
 
+> **Stato esperimenti (24 agosto 2026):** il primo benchmark omogeneo sul cluster
+> e' completato e versionato con protocollo, log e tabelle in
+> [`results/capitanata_homogeneous_20260823_eebc9d9/`](results/capitanata_homogeneous_20260823_eebc9d9/).
+> I confronti numerici storici riportati piu' sotto usano protocolli differenti.
+> Il risultato full di questo snapshot e' un pilot: il full tuning validation-only
+> e' il prossimo esperimento approvato.
+
 > La pipeline è stata sviluppata e validata sul **bacino del Po** e poi portata sul sito reale.
 > I risultati storici del Po restano documentati sotto: sono la prova che il metodo regge, e il
 > termine di paragone del run sulla Capitanata.

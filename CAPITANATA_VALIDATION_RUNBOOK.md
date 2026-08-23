@@ -1,5 +1,11 @@
 # Runbook: validazione omogenea Capitanata
 
+> **Run completato:** lo snapshot del 23 agosto 2026, inclusi protocollo, log,
+> tabelle, soglie e bootstrap, e' in
+> [`results/capitanata_homogeneous_20260823_eebc9d9/`](results/capitanata_homogeneous_20260823_eebc9d9/).
+> Il full documentato li' riusa gli iperparametri reduced ed e' conservato come
+> pilot; il successivo full tuning e' stato approvato il 24 agosto.
+
 Questo runbook descrive esclusivamente l'esperimento approvato. Non introduce
 feature o modelli ulteriori: ResNet/"modello 8" resta escluso; SVM viene eseguita
 soltanto nel benchmark ridotto da 50.000 campioni.

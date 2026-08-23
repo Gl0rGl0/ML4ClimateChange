@@ -1,0 +1,39 @@
+{
+  "models": {
+    "bilstm_attention": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.7667058706283569,
+      "validation_f1": 0.4268644874202758
+    },
+    "cnn": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.7510208487510681,
+      "validation_f1": 0.39206210291798
+    },
+    "decision_tree": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.7650250196456909,
+      "validation_f1": 0.3707191710749235
+    },
+    "logreg": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.7398625612258911,
+      "validation_f1": 0.4063317231451703
+    },
+    "lstm": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.7547318339347839,
+      "validation_f1": 0.4135573605366366
+    },
+    "random_forest": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.42819976806640625,
+      "validation_f1": 0.39927447165313973
+    },
+    "svm_rbf": {
+      "selection": "maximum F1 on validation",
+      "threshold": 0.11895374953746796,
+      "validation_f1": 0.3937317462265309
+    }
+  }
+}

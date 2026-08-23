@@ -1,0 +1,595 @@
+job=1948 host=corso-informatica-t4 stage=reduced_cpu start=2026-08-23T16:25:47+02:00
+torch 2.13.0+cpu threads 40
+Fit StandardScaler su 50,000 righe train-only
+[1/7] Logistic Regression: 3 configurazioni
+  config 1: {'C': 0.3}
+    validation PR-AUC=0.31597, tempo=4.1s
+  config 2: {'C': 1.0}
+    validation PR-AUC=0.31578, tempo=5.3s
+  config 3: {'C': 3.0}
+    validation PR-AUC=0.31591, tempo=8.1s
+[2/7] Decision Tree: 6 configurazioni
+  config 1: {'max_depth': 5, 'min_samples_leaf': 1}
+    validation PR-AUC=0.26128, tempo=2.8s
+  config 2: {'max_depth': 5, 'min_samples_leaf': 20}
+    validation PR-AUC=0.26154, tempo=2.8s
+  config 3: {'max_depth': 10, 'min_samples_leaf': 1}
+    validation PR-AUC=0.24074, tempo=4.9s
+  config 4: {'max_depth': 10, 'min_samples_leaf': 20}
+    validation PR-AUC=0.25158, tempo=4.8s
+  config 5: {'max_depth': None, 'min_samples_leaf': 1}
+    validation PR-AUC=0.12733, tempo=7.2s
+  config 6: {'max_depth': None, 'min_samples_leaf': 20}
+    validation PR-AUC=0.20506, tempo=5.9s
+[3/7] Random Forest: 4 configurazioni
+  config 1: {'max_depth': 10, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.30260, tempo=2.8s
+  config 2: {'max_depth': 10, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.30056, tempo=2.6s
+  config 3: {'max_depth': None, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.26996, tempo=3.1s
+  config 4: {'max_depth': None, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.30872, tempo=2.9s
+[4/7] SVM RBF: 2 configurazioni
+  config 1: {'C': 1.0, 'gamma': 'scale'}
+    validation PR-AUC=0.31707, tempo=3380.0s
+  config 2: {'C': 10.0, 'gamma': 'scale'}
+
+
+--------------------------------------------------------------------------------
+LokyProcess-63 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-57 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-44 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-45 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-51 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-48 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-42 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-54 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-53 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-47 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-49 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-46 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-43 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-69 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-66 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-52 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-58 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-41 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-70 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-50 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-72 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-74 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-59 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-76 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-65 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-60 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-77 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-73 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-56 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-67 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-55 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-71 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-64 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-68 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-61 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+LokyProcess-62 failed with traceback: 
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/popen_loky_posix.py", line 176, in <module>
+    process_obj = pickle.load(from_parent)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/externals/loky/backend/synchronize.py", line 131, in __setstate__
+    self._semlock = _SemLock._rebuild(*state)
+FileNotFoundError: [Errno 2] No such file or directory
+
+
+--------------------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/dlstudenti/mldm/cesari/ml4climate/runs/capitanata_homogeneous_20260823_eebc9d9/src/run_capitanata_benchmark.py", line 613, in <module>
+    main()
+  File "/home/dlstudenti/mldm/cesari/ml4climate/runs/capitanata_homogeneous_20260823_eebc9d9/src/run_capitanata_benchmark.py", line 457, in main
+    fitted.fit(X_train, y_train)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/sklearn/base.py", line 1365, in wrapper
+    return fit_method(estimator, *args, **kwargs)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/sklearn/calibration.py", line 444, in fit
+    predictions = cross_val_predict(
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/sklearn/utils/_param_validation.py", line 218, in wrapper
+    return func(*args, **kwargs)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/sklearn/model_selection/_validation.py", line 1234, in cross_val_predict
+    predictions = parallel(
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/sklearn/utils/parallel.py", line 82, in __call__
+    return super().__call__(iterable_with_config_and_warning_filters)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 2072, in __call__
+    return output if self.return_generator else list(output)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 1682, in _get_outputs
+    yield from self._retrieve()
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 1784, in _retrieve
+    self._raise_error_fast()
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 1859, in _raise_error_fast
+    error_job.get_result(self.timeout)
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 758, in get_result
+    return self._return_or_raise()
+  File "/home/dlstudenti/mldm/cesari/venv/lib/python3.10/site-packages/joblib/parallel.py", line 773, in _return_or_raise
+    raise self._result
+joblib.externals.loky.process_executor.TerminatedWorkerError: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.
+
+The exit codes of the workers are {EXIT(1), EXIT(1), EXIT(1)}
+Detailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.
+Command exited with non-zero status 1
+	Command being timed: "python -u src/run_capitanata_benchmark.py --prepared-dir prepared --output-dir results/reduced --experiment reduced --max-epochs 15 --patience 3 --batch-size 4096 --inference-batch-size 16384 --num-workers 8"
+	User time (seconds): 4647.13
+	System time (seconds): 22.37
+	Percent of CPU this job got: 134%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 57:56.99
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6627292
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 6
+	Minor (reclaiming a frame) page faults: 4223553
+	Voluntary context switches: 60970
+	Involuntary context switches: 74940
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1541696
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
