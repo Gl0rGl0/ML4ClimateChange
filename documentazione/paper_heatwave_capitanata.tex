@@ -133,7 +133,7 @@ Tutte le feature degli ultimi 7 giorni ($t-6, \dots, t$) vengono combinate in un
 \section{Motivazione delle Scelte Modellistiche}
 \label{sec:models}
 
-Per identificare il miglior compromesso tra capacità espressiva, generalizzazione ed efficienza computazionale, sono stati formulati e confrontati otto diversi modelli del corso di Machine Learning e di Deep Learning. Di seguito si illustra il \textit{motivazione teorico} alla base di ciascuna scelta.
+Per identificare il miglior compromesso tra capacità espressiva, generalizzazione ed efficienza computazionale, sono stati formulati e confrontati otto diversi modelli del corso di Machine Learning e di Deep Learning. Di seguito si illustra la \textit{motivazione teorica} alla base di ciascuna scelta.
 
 \subsection{Logistic Regression (Linear Baseline)}
 La Logistic Regression bilanciata funge da riferimento lineare primario:
@@ -233,31 +233,37 @@ In Tabella \ref{tab:benchmark_v1} è riportato il confronto preliminare V1 ($LEA
     \item I modelli alberati non regolati (Random Forest) e la SVM a soglia 0.5 falliscono drammaticamente nella Recall ($<1\%$) a causa dell'elevato sbilanciamento delle classi, dimostrando l'inadeguatezza dell'applicazione di soglie standard prive di calibrazione probabilistica.
 \end{itemize}
 
-\subsection{Benchmark V2: Architetture Avanzate e Threshold Tuning}
+\subsection{Benchmark V2: Architetture Avanzate}
 
-Nella Version 2 sono state introdotte le feature di pendenza ($\Delta T, \Delta Z_{500}$), l'ottimizzazione automatica della soglia decisionale ($Th_{opt}$) e le reti con Self-Attention. I risultati sono riassunti in Tabella \ref{tab:benchmark_v2}.
+Una seconda campagna sperimentale ha aggiunto le feature di pendenza ($\Delta T$ e $\Delta Z_{500}$, cioè i tassi di variazione fra giorni consecutivi) e due architetture più profonde, ResNet1D con Self-Attention e BiLSTM con Attention, con l'obiettivo dichiarato di superare i risultati di V1. Le colonne di Tabella \ref{tab:benchmark_v2} sono le stesse di Tabella \ref{tab:benchmark_v1}, per consentire il confronto diretto.
 
 \begin{table}[htbp]
-\caption{Confronto preliminare V2 (test \textbf{2022--2024}). \textbf{Avvertenza}: le colonne $F1@Opt$ e $Th.Opt$ derivano da una soglia selezionata sulle etichette del test set e non stimano la generalizzazione}
+\caption{Confronto preliminare V2 fra architetture (test \textbf{2022--2024}, $LEAD=+3$ gg, prevalenza 0.201; nessun tuning, nessun intervallo di confidenza). Righe ordinate per PR-AUC decrescente}
 \label{tab:benchmark_v2}
 \centering
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lccccr}
 \toprule
-\textbf{Modello V2} & \textbf{F1@0.5} & \textbf{Recall@0.5} & \textbf{F1@Opt} & \textbf{Th.Opt} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Tempo Train} \\
+\textbf{Modello V2} & \textbf{F1@0.5} & \textbf{Recall@0.5} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Tempo Train} \\
 \midrule
-\textbf{ResNet1D + Self-Attention} & \textbf{0.476} & \textbf{0.878} & \textbf{0.522} & \textbf{0.72} & \textbf{0.797} & \textbf{0.469} & 42.7s \\
-\textbf{Logistic Regression v2} & 0.127 & 0.071 & 0.515 & 0.12 & 0.795 & 0.460 & 18.7s \\
-\textbf{BiLSTM + Attention} & 0.461 & 0.890 & 0.509 & 0.74 & 0.787 & 0.431 & 55.7s \\
-\textbf{Decision Tree (depth=12)} & 0.453 & 0.692 & 0.485 & 0.84 & 0.682 & 0.374 & 13.2s \\
-\textbf{SVM (RBF Kernel)} & 0.018 & 0.009 & 0.479 & 0.09 & 0.756 & 0.402 & 543.6s \\
-\textbf{Random Forest (100 trees)} & 0.003 & 0.001 & 0.452 & 0.07 & 0.729 & 0.366 & 3.4s \\
+\textbf{ResNet1D + Self-Attention} & 0.476 & 0.878 & \textbf{0.797} & \textbf{0.469} & 42.7s \\
+\textbf{Logistic Regression v2} & 0.127 & 0.071 & 0.795 & 0.460 & 18.7s \\
+\textbf{BiLSTM + Attention} & 0.461 & 0.890 & 0.787 & 0.431 & 55.7s \\
+\textbf{SVM (RBF Kernel)} & 0.018 & 0.009 & 0.756 & 0.402 & 543.6s \\
+\textbf{Decision Tree (depth=12)} & 0.453 & 0.692 & 0.682 & 0.374 & 13.2s \\
+\textbf{Random Forest (100 trees)} & 0.003 & 0.001 & 0.729 & 0.366 & 3.4s \\
+\midrule
+\textit{migliore di V1 (LSTM), per confronto} & \textit{0.469} & \textit{0.887} & \textit{0.804} & \textit{0.500} & \textit{38.1s} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-L'architettura \textbf{PyTorch ResNet1D + Self-Attention} raggiunge $F1@Opt = 0.522$ alla soglia $Th_{opt} = 0.72$. Va però dichiarato che nell'implementazione attuale tale soglia è ricercata direttamente sulle etichette del test set: il valore risultante è quindi un limite superiore ottimistico e non una stima di prestazione fuori campione. Lo stesso vale per la Logistic Regression v2 ($Th_{opt}=0.12$, $F1@Opt = 0.515$). Il confronto legittimo fra queste architetture resta quello sulle metriche indipendenti dalla soglia (ROC-AUC e PR-AUC), dove le differenze si riducono a pochi centesimi. La lettura corretta di queste righe non è che una soglia diversa da $0.5$ produca modelli migliori, bensì che \textbf{con un target fortemente sbilanciato la soglia $0.5$ non è un punto operativo sensato}: la sua scelta va effettuata sulla validation e congelata prima del test.
+\textbf{Il confronto con V1 non mostra alcun miglioramento.} Sulla PR-AUC --- l'unica metrica indipendente dalla soglia, e dunque l'unica direttamente confrontabile --- la migliore architettura V2 (ResNet1D con Self-Attention, 0.469) resta al di sotto sia della LSTM semplice di V1 (0.500) sia della 1D-CNN (0.490). La BiLSTM con attention si ferma a 0.431. Le feature di pendenza non producono alcun effetto misurabile sul modello lineare, la cui PR-AUC passa da 0.461 a 0.460.
+
+È un esito negativo ma informativo: su questo problema, con questo volume di dati e un target fortemente sbilanciato, l'aggiunta di profondità, connessioni residuali e meccanismi di attenzione non acquista segnale utile. Poiché negli script di benchmark il seme di PyTorch non è fissato, una parte di questi scarti è rumore di addestramento; la conclusione difendibile non è quindi che V2 sia peggiore di V1, bensì che \textbf{non sia migliore}, a fronte di un costo computazionale e di una complessità implementativa sensibilmente maggiori.
+
+In V2 era stata implementata anche una ricerca automatica della soglia decisionale. I valori corrispondenti \textbf{non sono riportati} perché la soglia viene cercata direttamente sulle etichette del test set: ne risulterebbero limiti superiori ottimistici, non stime di generalizzazione. Resta valida l'osservazione che aveva motivato quell'esperimento, e cioè che \textbf{con un target fortemente sbilanciato la soglia $0.5$ non costituisce un punto operativo sensato}; la sua scelta va però effettuata sulla validation e congelata prima di toccare il test.
 
 \subsection{Ablation Study: Il Contributo del Geopotenziale Z500}
 

@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.3)  23 AUG 2026 10:45
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.3)  23 AUG 2026 15:02
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -584,114 +584,117 @@ pdfTeX warning (ext4): destination with the same identifier (name{table.1}) has
  been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.261 
+l.263 
       ] [10
 pdfTeX warning (ext4): destination with the same identifier (name{table.2}) has
  been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.292 
-      
+l.291 D
+       ue precisazioni necessarie. In primo luogo, l'ablation è limitata a ...
+
 pdfTeX warning (ext4): destination with the same identifier (name{table.3}) has
  been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.292 
-      ]
-<../images/early_warning/fig_stagionalita_target.png, id=218, 534.798pt x 295.9
+l.291 D
+       ue precisazioni necessarie. In primo luogo, l'ablation è limitata a ...
+] [11
+pdfTeX warning (ext4): destination with the same identifier (name{table.4}) has
+ been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.339 \end{table}
+                 ]
+<../images/early_warning/fig_stagionalita_target.png, id=223, 534.798pt x 295.9
 4565pt>
 File: ../images/early_warning/fig_stagionalita_target.png Graphic file (type pn
 g)
 <use ../images/early_warning/fig_stagionalita_target.png>
 Package pdftex.def Info: ../images/early_warning/fig_stagionalita_target.png  u
-sed on input line 338.
+sed on input line 344.
 (pdftex.def)             Requested size: 373.3035pt x 206.58252pt.
- [11
-pdfTeX warning (ext4): destination with the same identifier (name{table.4}) has
- been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.344 
-      
+ [12
 pdfTeX warning (ext4): destination with the same identifier (name{table.5}) has
  been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.344 
-      ] [12
+l.353 \subsection
+                 {Skill vs. Orizzonte di Previsione (Lead-Time)}
 pdfTeX warning (ext4): destination with the same identifier (name{figure.3}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.370 S
-       ulla Capitanata il lato \textit{persistenza} di questa curva è stato...
- <../images/early_warning/fig_stagionalita_target.png>]
-<../images/early_warning/reliability_capitanata.png, id=233, 433.62pt x 433.62p
+l.353 \subsection
+                 {Skill vs. Orizzonte di Previsione (Lead-Time)} <../images/ear
+ly_warning/fig_stagionalita_target.png>] [13
+pdfTeX warning (ext4): destination with the same identifier (name{table.6}) has
+ been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.398     \item \textbf
+                       {Falso Positivo (FP)}: Falso allarme $\rightarrow$ li...
+
+pdfTeX warning (ext4): destination with the same identifier (name{table.7}) has
+ been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.398     \item \textbf
+                       {Falso Positivo (FP)}: Falso allarme $\rightarrow$ li...
+]
+<../images/early_warning/reliability_capitanata.png, id=240, 433.62pt x 433.62p
 t>
 File: ../images/early_warning/reliability_capitanata.png Graphic file (type png
 )
 <use ../images/early_warning/reliability_capitanata.png>
 Package pdftex.def Info: ../images/early_warning/reliability_capitanata.png  us
-ed on input line 400.
+ed on input line 406.
 (pdftex.def)             Requested size: 273.14923pt x 273.1622pt.
-<../images/early_warning/fig_shift_prevalenza.png, id=234, 570.933pt x 267.399p
+<../images/early_warning/fig_shift_prevalenza.png, id=241, 570.933pt x 267.399p
 t>
 File: ../images/early_warning/fig_shift_prevalenza.png Graphic file (type png)
 <use ../images/early_warning/fig_shift_prevalenza.png>
 Package pdftex.def Info: ../images/early_warning/fig_shift_prevalenza.png  used
- on input line 407.
+ on input line 413.
 (pdftex.def)             Requested size: 373.3035pt x 174.84364pt.
- [13
-pdfTeX warning (ext4): destination with the same identifier (name{table.6}) has
- been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.413 
-      
-pdfTeX warning (ext4): destination with the same identifier (name{table.7}) has
- been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.413 
-      ] [14
+ [14
 pdfTeX warning (ext4): destination with the same identifier (name{figure.4}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.413 
-      
-pdfTeX warning (ext4): destination with the same identifier (name{figure.5}) ha
-s been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.413 
-       <../images/early_warning/reliability_capitanata.png> <../images/early_wa
-rning/fig_shift_prevalenza.png>]
-Overfull \hbox (22.26282pt too wide) in paragraph at lines 425--426
+l.424 \begin{enumerate}
+                        <../images/early_warning/reliability_capitanata.png>]
+Overfull \hbox (22.26282pt too wide) in paragraph at lines 431--432
 []\OT1/cmr/m/n/10.95 A cor-re-do del la-vo-ro ^^Re sta-to rea-liz-za-to un \OT1
 /cmr/bx/n/10.95 pro-to-ti-po \OT1/cmr/m/n/10.95 di in-ter-fac-cia web, \OT1/cmt
 t/m/n/10.95 map[]visualization.html\OT1/cmr/m/n/10.95 ,
  []
 
-[15]
-Overfull \hbox (3.29636pt too wide) in paragraph at lines 452--453
+[15
+pdfTeX warning (ext4): destination with the same identifier (name{figure.5}) ha
+s been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.439 
+       <../images/early_warning/fig_shift_prevalenza.png>] [16]
+Overfull \hbox (3.29636pt too wide) in paragraph at lines 458--459
 []\OT1/cmr/m/n/10.95 Gli svi-lup-pi fu-tu-ri pre-ve-do-no l'in-te-gra-zio-ne di
  da-ti ad al-tis-si-ma ri-so-lu-zio-ne da sa-tel-li-te Sentinel-
  []
 
-[16] [17] (./paper_heatwave_capitanata.aux)
+[17] (./paper_heatwave_capitanata.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `paper_heatwave_capitanata.out' has not chang
 ed.
-(rerunfilecheck)             Checksum: 22AE46780A5FDBE81BB53658C3159734;7096.
+(rerunfilecheck)             Checksum: 67CEB5219677E62D37A3CB957E2A7101;6992.
  ) 
 Here is how much of TeX's memory you used:
  14217 strings out of 469006
  225001 string characters out of 5454814
- 703323 words of memory out of 5000000
+ 702314 words of memory out of 5000000
  42653 multiletter control sequences out of 15000+600000
  639569 words of font info for 85 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
@@ -714,10 +717,10 @@ ve/2026basic/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/local/te
 xlive/2026basic/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/local
 /texlive/2026basic/texmf-dist/fonts/type1/public/amsfonts/cm/cmti10.pfb></usr/l
 ocal/texlive/2026basic/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt10.pfb>
-Output written on paper_heatwave_capitanata.pdf (17 pages, 605442 bytes).
+Output written on paper_heatwave_capitanata.pdf (17 pages, 607196 bytes).
 PDF statistics:
- 368 PDF objects out of 1000 (max. 8388607)
- 301 compressed objects within 4 object streams
+ 369 PDF objects out of 1000 (max. 8388607)
+ 302 compressed objects within 4 object streams
  89 named destinations out of 1000 (max. 500000)
  10474 words of extra memory for PDF output out of 12000 (max. 10000000)
 

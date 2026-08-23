@@ -5,6 +5,7 @@
 .DS_Store
 # appunti personali, non fanno parte della consegna
 GUIDA_PERSONALE.md
+documentazione/note_lettura.*
 __pycache__/
 .claude/
 
