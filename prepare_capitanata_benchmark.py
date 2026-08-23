@@ -79,18 +79,47 @@ def save_full_train(store, targets, output_dir: Path) -> dict:
 
 
 def save_evaluation_splits(store, targets, output_dir: Path) -> dict:
+    train_doy = store.times.dayofyear.to_numpy()[targets["train"]]
+    train_labels = store.heatwave[targets["train"]]
+    climatology_rate = np.zeros(367, dtype=np.float32)
+    for day in range(1, 367):
+        use = train_doy == day
+        if not use.any():
+            raise ValueError(f"Nessun target di train per il giorno dell'anno {day}")
+        climatology_rate[day] = train_labels[use].mean()
+
     result = {}
     for split in ("validation", "test"):
         x_path = output_dir / f"X_{split}.npy"
         y_path = output_dir / f"y_{split}.npy"
         target_path = output_dir / f"target_indices_{split}.npy"
-        ensure_absent((x_path, y_path, target_path))
+        date_path = output_dir / f"target_dates_{split}.npy"
+        persistence_path = output_dir / f"baseline_persistence_{split}.npy"
+        climatology_path = output_dir / f"baseline_climatology_{split}.npy"
+        ensure_absent(
+            (x_path, y_path, target_path, date_path, persistence_path, climatology_path)
+        )
         materialize_full_split(store, targets[split], x_path, y_path)
         np.save(target_path, targets[split], allow_pickle=False)
+        np.save(
+            date_path,
+            store.times.values[targets[split]].astype("datetime64[D]"),
+            allow_pickle=False,
+        )
+        persistence = store.heatwave[targets[split] - LEAD_DAYS].reshape(-1).astype(np.float32)
+        climatology = np.repeat(
+            climatology_rate[store.times.dayofyear.to_numpy()[targets[split]]],
+            store.n_cells,
+        )
+        np.save(persistence_path, persistence, allow_pickle=False)
+        np.save(climatology_path, climatology, allow_pickle=False)
         result[split] = {
             "X": x_path.name,
             "y": y_path.name,
             "target_indices": target_path.name,
+            "target_dates": date_path.name,
+            "baseline_persistence": persistence_path.name,
+            "baseline_climatology": climatology_path.name,
         }
     return result
 
