@@ -119,6 +119,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def revision() -> str | None:
+    if os.environ.get("ML4CC_GIT_REVISION"):
+        return os.environ["ML4CC_GIT_REVISION"]
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL

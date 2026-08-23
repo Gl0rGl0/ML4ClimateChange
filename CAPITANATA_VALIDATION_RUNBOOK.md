@@ -1,0 +1,95 @@
+# Runbook: validazione omogenea Capitanata
+
+Questo runbook descrive esclusivamente l'esperimento approvato. Non introduce
+feature o modelli ulteriori: ResNet/"modello 8" resta escluso; SVM viene eseguita
+soltanto nel benchmark ridotto da 50.000 campioni.
+
+## Protocollo bloccato
+
+- Target: variante CTX90pct presente nella repository, cioe' `Tmax > P90` per
+  almeno tre giorni consecutivi. Il P90 e' calcolato soltanto sul train con una
+  finestra climatologica di 31 giorni (`radius=15`).
+- Input: sette giorni, dieci feature per giorno (`70` colonne), target a `+3`
+  giorni dall'ultima osservazione.
+- Feature comuni: `tmax`, `tmin`, `tmean`, escursione termica, anomalie di Tmax e
+  Tmean, margine dalla soglia, anomalia Z500, seno e coseno del giorno dell'anno.
+- Split: train `1950-2010`, validation `2011-2017`, test `2018-2024`.
+- Selezione iperparametri: PR-AUC sulla sola validation.
+- Selezione soglia: massimo F1 sulla sola validation, separatamente per modello.
+- Test: letto soltanto dopo la selezione della configurazione e della soglia.
+- Seed: `42`.
+
+## Esperimenti e interpretazione
+
+Il benchmark `reduced` usa le stesse 50.000 righe di train, stratificate per anno
+e classe, per tutti e sette i modelli: Logistic Regression, Decision Tree, Random
+Forest, SVM RBF, LSTM, 1D-CNN e BiLSTM + Attention. Serve per il confronto a
+parita' esatta di dati ed e' secondario.
+
+Il run `full` riusa gli iperparametri scelti dal benchmark ridotto e addestra sui
+circa 11,4 milioni di righe disponibili. Include gli stessi modelli tranne SVM.
+Il suo vincitore, scelto per PR-AUC di validation, e' quello ufficiale. Non si
+deve confrontare direttamente la SVM ridotta con i modelli full.
+
+Entrambe le tabelle riportano risultati annuali e JJA, soglia scelta e soglia
+fissa 0.5, ROC-AUC, PR-AUC, F1, precision, recall, Brier e Brier Skill Score. Sono
+incluse le baseline persistence, climatologia e majority. Il run full produce
+anche reliability e 1.000 bootstrap a blocchi per anno per il vincitore.
+
+## Catena SLURM
+
+I tre job sono collegati con `afterok`:
+
+1. `capitanata_prepare.sbatch`: calcolo target/feature e materializzazione di
+   train ridotto, train completo, validation e test comuni;
+2. `capitanata_reduced.sbatch`: tuning e confronto dei sette modelli;
+3. `capitanata_full.sbatch`: sei modelli sul train completo, usando il JSON del
+   punto 2.
+
+La directory del run deve essere una nuova sottodirectory di
+`/home/dlstudenti/mldm/cesari/ml4climate/runs/`. Lo script di submit rifiuta
+qualunque altro percorso, per evitare scritture nelle aree degli altri gruppi.
+
+Esempio dal cluster, dopo aver copiato il codice in `$RUN_ROOT/src`:
+
+```bash
+export ML4CC_GIT_REVISION=<commit-locale>
+bash "$RUN_ROOT/src/code/heatwave/submit_capitanata_validation.sh" \
+  "$RUN_ROOT" \
+  /home/dlstudenti/mldm/cesari/ml4climate/data/era5land_capitanata_1950_2024.nc
+```
+
+Stime prudenti, al netto della coda: preparazione `0,5-1,5 h`, reduced `4-10 h`,
+full con bootstrap `8-24 h`. Il totale seriale e' quindi circa `14-36 h`; SVM e
+Random Forest sono le componenti meno prevedibili. I limiti richiesti sono 2,
+18 e 36 ore, tutti entro il limite di due giorni della partizione `batch`.
+
+## Controlli e artefatti
+
+Prima del submit eseguire:
+
+```bash
+python -m unittest discover -s tests -v
+python -m py_compile prepare_capitanata_benchmark.py run_capitanata_benchmark.py
+```
+
+Monitoraggio read-only:
+
+```bash
+squeue -j <prepare>,<reduced>,<full> -o '%.18i %.16j %.2t %.10M %.20R'
+tail -n 80 "$RUN_ROOT/logs/<stadio>_<job>.log"
+```
+
+Gli artefatti principali sono:
+
+- `prepared/data_protocol.json`: hash del dataset, date, conteggi, prevalenze e
+  protocollo;
+- `prepared/sample_row_ids.npy`: identita' esatta delle 50.000 righe;
+- `results/*/validation_tuning.csv`: tutte le configurazioni provate;
+- `results/*/selected_hyperparameters.json` e `selected_thresholds.json`;
+- `results/*/model_comparison_*.csv`, `metrics.csv` e `winner.json`;
+- modelli, scaler, score validation/test, storie delle reti e metadati del job;
+- nel full, `winner_bootstrap_ci.json` e reliability CSV/PNG.
+
+I numeri non vanno copiati nel paper finche' `run_metadata.json` non riporta
+`status: completed` e non sono stati controllati log, conteggi, hash e tabelle.
