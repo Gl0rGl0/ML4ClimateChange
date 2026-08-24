@@ -26,7 +26,20 @@ results_early_warning/*
 # chiavi/segreti locali (mai versionati)
 .secrets/
 
-# ausiliari latexmk
+# build della relazione: si versiona soltanto il sorgente TeX
+documentazione/paper_heatwave_capitanata.aux
+documentazione/paper_heatwave_capitanata.log
+documentazione/paper_heatwave_capitanata.out
+documentazione/paper_heatwave_capitanata.pdf
+documentazione/presentazione_heatwave_capitanata.aux
+documentazione/presentazione_heatwave_capitanata.log
+documentazione/presentazione_heatwave_capitanata.out
+documentazione/presentazione_heatwave_capitanata.pdf
+documentazione/presentazione_heatwave_capitanata.nav
+documentazione/presentazione_heatwave_capitanata.snm
+documentazione/presentazione_heatwave_capitanata.synctex.gz
+documentazione/presentazione_heatwave_capitanata.toc
+documentazione/presentazione_heatwave_capitanata.vrb
 documentazione/*.fls
 documentazione/*.fdb_latexmk
 
