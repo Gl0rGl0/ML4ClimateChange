@@ -1,0 +1,566 @@
+% Compilazione consigliata (il PDF resta fuori dal repository):
+%   cd documentazione
+%   latexmk -pdf -interaction=nonstopmode -halt-on-error \
+%     -outdir=/tmp/ml4cc-slides presentazione_heatwave_capitanata.tex
+
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Tema volutamente minimale: fondo bianco, testo scuro e un solo accento sobrio.
+\definecolor{accent}{RGB}{45,61,78}
+\definecolor{softgray}{RGB}{244,245,246}
+\definecolor{midgray}{RGB}{105,110,115}
+
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=black,bg=softgray}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{subtitle}{fg=midgray}
+\setbeamercolor{block title}{fg=black,bg=black!10}
+\setbeamercolor{block body}{fg=black,bg=black!3}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\tiny$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.15ex}{\tiny$\blacktriangleright$}}
+\setbeamertemplate{enumerate item}{\insertenumlabel.}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.90\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=.5cm]{author in head/foot}%
+      \color{midgray}\scriptsize Early-warning Capitanata · MLDM -- AI4WATER
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.10\paperwidth,ht=2.6ex,dp=1.1ex,center]{page number in head/foot}%
+      \color{midgray}\scriptsize\insertframenumber/\inserttotalframenumber
+    \end{beamercolorbox}%
+  }
+}
+\setbeamertemplate{headline}{}
+
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\key}[1]{\textbf{\color{accent}#1}}
+\newcommand{\slidenote}[1]{{\scriptsize\color{midgray}#1}}
+
+\title{Early-warning di ondate di calore su open data climatici}
+\subtitle{Confronto omogeneo di modelli sulla Capitanata}
+\author{Gruppo AI4WATER · Progetto Machine Learning e Data Mining}
+\date{Discussione orale · 27 agosto 2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+  \vspace{-0.5cm}
+  \begin{center}
+    \slidenote{ERA5-Land + ERA5 · previsione a $+3$ giorni · validazione temporale 1950--2024}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Il progetto in una frase}
+  \begin{block}{Domanda}
+    Date le osservazioni meteo disponibili fino al giorno $d$, possiamo stimare se al giorno
+    $d+3$ una cella della griglia sarà in una sequenza di caldo estremo?
+  \end{block}
+
+  \vspace{0.2cm}
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.42cm,
+      box/.style={draw=accent, rounded corners=2pt, fill=softgray,
+                  minimum height=1.15cm, text width=2.45cm, align=center},
+      arrow/.style={-{Latex[length=2.2mm]}, thick, draw=accent}
+    ]
+    \node[box] (era) {\textbf{Open data}\\ERA5-Land + $Z_{500}$};
+    \node[box, right=of era] (prep) {\textbf{Preparazione}\\target e feature train-only};
+    \node[box, right=of prep] (models) {\textbf{Modelli}\\lineari, alberi, reti};
+    \node[box, right=of models] (out) {\textbf{Output}\\score per cella a $+3$ giorni};
+    \draw[arrow] (era) -- (prep);
+    \draw[arrow] (prep) -- (models);
+    \draw[arrow] (models) -- (out);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \key{Scopo scientifico:} confrontare famiglie di modelli con lo stesso protocollo,
+      evitando leakage e usando baseline semplici.
+    \column{0.48\textwidth}
+      \key{Scopo applicativo:} supportare, in prospettiva, la pianificazione irrigua.
+      La mappa presente nella repository è un prototipo, non un servizio operativo.
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Dati e dominio di analisi}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+      \centering
+      \includegraphics[width=0.84\linewidth]{../images/early_warning/fig_dominio.png}
+      \par\vspace{0.05cm}
+      \slidenote{Il box è più ampio del distretto irriguo in senso stretto.}
+    \column{0.42\textwidth}
+      \begin{itemize}
+        \item \key{Periodo:} 1950--2024, 27.394 giorni.
+        \item \key{ERA5-Land $0.1^\circ$:} $T_{max}$, $T_{min}$, $T_{mean}$ giornaliere.
+        \item \key{ERA5 $0.25^\circ$:} geopotenziale a 500 hPa, ridotto a indice regionale.
+        \item \key{Griglia:} 513 celle terrestri su 1.116 celle del box.
+        \item \key{Unità statistica:} cella-giorno; 14.048.505 esempi nei tre split.
+      \end{itemize}
+
+      \begin{block}{Attenzione}
+        Le righe vicine sono correlate nello spazio e nel tempo: milioni di righe non
+        equivalgono a milioni di osservazioni indipendenti.
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Target, input e anticipo temporale}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \key{Target: variante CTX90pct}
+      \begin{enumerate}
+        \item per cella e giorno dell'anno, stimiamo il P90 di $T_{max}$ sul solo train;
+        \item usiamo una finestra climatologica circolare di $\pm15$ giorni;
+        \item un evento richiede almeno 3 giorni consecutivi sopra soglia.
+      \end{enumerate}
+      \slidenote{È una variante dichiarata, non la riproduzione letterale completa dello standard
+      Perkins \& Alexander.}
+
+    \column{0.48\textwidth}
+      \key{Input: $7\times10=70$ valori}
+      \begin{itemize}
+        \item temperature ed escursione termica;
+        \item anomalie climatiche train-only;
+        \item distanza dalla soglia P90;
+        \item anomalia regionale di $Z_{500}$;
+        \item seno e coseno del giorno dell'anno.
+      \end{itemize}
+      Lo scaler è stimato esclusivamente sul train.
+  \end{columns}
+
+  \vspace{0.25cm}
+  \centering
+  \begin{tikzpicture}[x=0.92cm,y=0.72cm,>=Latex]
+    \foreach \x/\lab in {0/{t-9},1/{t-8},2/{t-7},3/{t-6},4/{t-5},5/{t-4},6/{t-3}} {
+      \node[draw=accent,fill=softgray,minimum width=.75cm,minimum height=.52cm] at (\x,0) {\scriptsize\lab};
+    }
+    \node at (7.05,0) {\scriptsize$\cdots$};
+    \node[draw=black,thick,minimum width=.75cm,minimum height=.52cm] at (8,0) {\scriptsize$t$};
+    \draw[<->,accent,thick] (0,-.62) -- node[below]{\scriptsize 7 giorni osservati} (6,-.62);
+    \draw[<->,black,thick] (6,-1.10) -- node[below]{\scriptsize anticipo: 3 giorni} (8,-1.10);
+    \node[above=.13cm] at (8,0) {\scriptsize target};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Split temporale: passato, validation, futuro}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \begin{table}
+        \small
+        \begin{tabular}{lrrr}
+          \toprule
+          \textbf{Split} & \textbf{Periodo} & \textbf{Righe} & \textbf{Prev.} \\
+          \midrule
+          Train & 1950--2010 & 11.425.023 & 0.0473 \\
+          Validation & 2011--2017 & 1.311.741 & 0.1072 \\
+          Test & 2018--2024 & 1.311.741 & 0.1482 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+
+      \begin{itemize}
+        \item le celle sono le stesse nei tre periodi;
+        \item misuriamo generalizzazione \key{temporale}, non spaziale;
+        \item l'aumento della prevalenza è uno shift climatico reale rispetto al train.
+      \end{itemize}
+    \column{0.51\textwidth}
+      \centering
+      \includegraphics[width=0.96\linewidth]{../images/early_warning/fig_shift_prevalenza.png}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Confronto omogeneo: modelli e scala}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.55\textwidth}
+      \begin{table}
+        \small
+        \begin{tabular}{lcc}
+          \toprule
+          \textbf{Famiglia} & \textbf{Reduced 50k} & \textbf{Full 11,4M} \\
+          \midrule
+          Logistic Regression & sì & sì \\
+          Decision Tree & sì & sì \\
+          Random Forest & sì & sì \\
+          SVM RBF & sì & no \\
+          LSTM & sì & sì \\
+          1D-CNN & sì & sì \\
+          BiLSTM + Attention & sì & sì \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \column{0.41\textwidth}
+      \begin{block}{Perché due esperimenti?}
+        Il \textbf{reduced} mette tutti i sette modelli sullo stesso campione stratificato.
+        Il \textbf{full tuning} confronta i sei modelli scalabili su tutto il train.
+      \end{block}
+      \begin{itemize}
+        \item 19 configurazioni full complessive;
+        \item massimo 15 epoche per le reti;
+        \item SVM: circa 95 minuti già per due configurazioni su 50.000 righe.
+      \end{itemize}
+      \slidenote{L'esclusione della SVM dal full è una scelta di scalabilità esplicita.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tuning senza usare il test}
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.48cm,
+      box/.style={draw=accent,rounded corners=2pt,fill=softgray,
+                  minimum height=1.22cm,text width=2.35cm,align=center},
+      arrow/.style={-{Latex[length=2.2mm]},thick,draw=accent}
+    ]
+    \node[box] (fit) {\textbf{Train}\\fit di ogni configurazione};
+    \node[box,right=of fit] (select) {\textbf{Validation}\\massima AP};
+    \node[box,right=of select] (threshold) {\textbf{Validation}\\soglia di massimo F1};
+    \node[box,right=of threshold] (test) {\textbf{Test}\\una valutazione finale};
+    \draw[arrow] (fit) -- (select);
+    \draw[arrow] (select) -- (threshold);
+    \draw[arrow] (threshold) -- (test);
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \key{Congelato prima della run:}
+      \begin{itemize}
+        \item split e feature;
+        \item griglia degli iperparametri;
+        \item metrica primaria AP;
+        \item regola di selezione della soglia.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \key{Cosa non usa il test:}
+      \begin{itemize}
+        \item fit e scaling;
+        \item early stopping;
+        \item scelta configurazione;
+        \item scelta della soglia.
+      \end{itemize}
+  \end{columns}
+  \slidenote{Limite dichiarato: il pilot precedente aveva già mostrato metriche sullo stesso periodo di test.}
+\end{frame}
+
+\begin{frame}{Validation: la regola seleziona la 1D-CNN}
+  \centering
+  \begin{table}
+    \small
+    \begin{tabular}{lrrrr}
+      \toprule
+      \textbf{Modello} & \textbf{AP val} & \textbf{Soglia} & \textbf{F1 val} & \textbf{Configurazione selezionata} \\
+      \midrule
+      Logistic Regression & 0.3142 & 0.7288 & \textbf{0.4048} & $C=3$ \\
+      Decision Tree & 0.2884 & 0.7643 & 0.3994 & depth 10, leaf 20 \\
+      Random Forest & 0.3169 & 0.6699 & 0.3988 & 100 alberi, depth 10, leaf 20 \\
+      LSTM & 0.2912 & 0.2516 & 0.3457 & hidden 64, 2 layer, lr 0.001 \\
+      \textbf{1D-CNN} & \textbf{0.3401} & 0.7208 & 0.3900 & hidden 64, lr 0.001 \\
+      BiLSTM + Attention & 0.2870 & 0.6877 & 0.3678 & hidden 32, lr 0.003 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+
+  \begin{block}{Lettura corretta}
+    La CNN è il \textbf{modello selezionato} perché massimizza la metrica primaria prefissata.
+    Non è prima in F1 di validation e la selezione non significa ``migliore in assoluto''.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Test 2018--2024: cambia l'ordinamento}
+  \centering
+  \begin{table}
+    \small
+    \begin{tabular}{lrrrrrr}
+      \toprule
+      \textbf{Modello} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{ROC-AUC} & \textbf{AP} & \textbf{BSS} \\
+      \midrule
+      \textbf{Logistic Regression} & \textbf{0.4574} & \textbf{0.3571} & \textbf{0.6360} & \textbf{0.7989} & \textbf{0.3977} & $-0.8827$ \\
+      Decision Tree & 0.4060 & 0.3240 & 0.5436 & 0.7343 & 0.3356 & $-0.7731$ \\
+      Random Forest & 0.4197 & 0.3339 & 0.5649 & 0.7824 & 0.3648 & $-0.5994$ \\
+      LSTM & 0.3797 & 0.2834 & 0.5750 & 0.7360 & 0.3318 & \textbf{$-0.2992$} \\
+      \textbf{1D-CNN} & 0.4187 & 0.3205 & 0.6034 & 0.7698 & 0.3722 & $-0.6981$ \\
+      BiLSTM + Attention & 0.3873 & 0.2946 & 0.5652 & 0.7476 & 0.3216 & $-0.6714$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \key{Osservazione:} Logistic Regression è prima sul test per AP, ROC-AUC e F1.
+    \column{0.48\textwidth}
+      \key{Interpretazione:} la complessità neurale non garantisce una migliore generalizzazione temporale.
+  \end{columns}
+  \vspace{0.15cm}
+  \slidenote{Non sono disponibili intervalli appaiati delle differenze: gli scarti fra modelli non vanno dichiarati statisticamente significativi.}
+\end{frame}
+
+\begin{frame}{Baseline e stagione estiva}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \key{Test annuale}
+      \begin{table}
+        \small
+        \begin{tabular}{lrrr}
+          \toprule
+          \textbf{Modello / baseline} & \textbf{F1} & \textbf{AP} & \textbf{BSS} \\
+          \midrule
+          Logistic Regression & 0.4574 & \textbf{0.3977} & $-0.8827$ \\
+          1D-CNN & 0.4187 & 0.3722 & $-0.6981$ \\
+          Persistenza $+3$ & \textbf{0.4870} & 0.3133 & $-0.1196$ \\
+          Climatologia DOY & 0.0000 & 0.1841 & 0.0000 \\
+          Majority & 0.0000 & 0.1482 & $-0.0921$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \column{0.48\textwidth}
+      \key{Solo giugno--agosto}
+      \begin{table}
+        \small
+        \begin{tabular}{lrrr}
+          \toprule
+          \textbf{Modello} & \textbf{F1} & \textbf{Recall} & \textbf{AP} \\
+          \midrule
+          Logistic Regression & \textbf{0.5867} & 0.7563 & \textbf{0.5445} \\
+          1D-CNN & 0.5337 & \textbf{0.8304} & 0.5305 \\
+          Persistenza $+3$ & 0.5820 & 0.5783 & 0.4425 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+  \end{columns}
+
+  \begin{block}{Due domande, due risposte}
+    I modelli migliorano il \textbf{ranking} rispetto alla persistenza; alla soglia scelta,
+    la persistenza conserva però il miglior F1 annuale. In estate la CNN privilegia il recall.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Gli score non sono probabilità operative}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.42\textwidth}
+      \begin{itemize}
+        \item tutti i sei modelli full hanno \key{BSS test negativo};
+        \item la classe positiva è pesata durante il training: utile per il ranking, ma gli score risultano sovrastimati;
+        \item per la CNN, uno score medio di circa 0.934 corrisponde a una frequenza osservata di circa 0.440;
+        \item le soglie verde/giallo/arancione/rosso della demo non sono livelli probabilistici validati.
+      \end{itemize}
+      \begin{block}{Prima di un uso reale}
+        Servirebbero calibrazione su validation e soglie definite insieme a un utilizzatore,
+        in base ai costi di falsi positivi e falsi negativi.
+      \end{block}
+    \column{0.56\textwidth}
+      \centering
+      \includegraphics[width=0.68\linewidth]{../results/capitanata_full_tuning_20260824_103fbaf/full_tuning/winner_reliability.png}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Chi ha vinto? Dipende dalla domanda}
+  \centering
+  \begin{table}
+    \small
+    \begin{tabularx}{0.96\textwidth}{YlY}
+      \toprule
+      \textbf{Domanda} & \textbf{Criterio} & \textbf{Risposta osservata} \\
+      \midrule
+      Quale modello rispetta la regola di selezione? & AP validation & \textbf{1D-CNN} \\
+      Quale ordina meglio il rischio nel futuro? & AP test & \textbf{Logistic Regression} \\
+      Quale bilancia meglio precision e recall sul test? & F1 test & \textbf{Persistenza}; LogReg fra i modelli \\
+      Quale intercetta più eventi estivi? & Recall JJA & \textbf{1D-CNN} \\
+      Quale produce probabilità affidabili? & BSS / reliability & \textbf{Nessun modello full} \\
+      \bottomrule
+    \end{tabularx}
+  \end{table}
+
+  \begin{block}{Conclusione difendibile}
+    Non esiste un vincitore universale. La CNN è la selezione protocollare; la Logistic Regression
+    generalizza meglio sul test. Una media arbitraria delle metriche mescolerebbe obiettivi diversi.
+  \end{block}
+  \slidenote{La consegna esplorativa non impone di eleggere un singolo modello.}
+\end{frame}
+
+\begin{frame}{Cluster e riproducibilità}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \begin{table}
+        \small
+        \begin{tabular}{lr}
+          \toprule
+          \textbf{Campo} & \textbf{Run finale} \\
+          \midrule
+          Job SLURM & 1953 \\
+          Commit del codice & \texttt{103fbaff8493364} \\
+          Nodo & \texttt{corso-informatica-t4} \\
+          Risorse richieste & 40 CPU, 64 GB RAM \\
+          Wall-clock & 7 h 09 min 41 s \\
+          CPU media & 1915\% ($\sim$19 core) \\
+          Max RSS & 33.2 GiB \\
+          Bootstrap & 1.000 repliche annuali \\
+          Exit status & 0 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \column{0.49\textwidth}
+      \key{Snapshot versionato}
+      \begin{itemize}
+        \item protocollo e hash del dataset;
+        \item griglia completa e configurazioni selezionate;
+        \item metriche, soglie e storie di training;
+        \item bootstrap e reliability;
+        \item log SLURM e manifest SHA-256.
+      \end{itemize}
+      \vspace{0.15cm}
+      \texttt{results/}\scriptsize\texttt{capitanata\_full\_tuning\_20260824\_103fbaf}
+
+      \vspace{0.35cm}
+      \slidenote{PyTorch era disponibile in build CPU. Matrici, score per riga e modelli serializzati
+      restano nella directory del gruppo sul cluster per ragioni di dimensione.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Limiti da dichiarare apertamente}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item \key{Target:} variante CTX90pct, non standard letterale completo.
+        \item \key{Dipendenza:} celle e giorni non sono osservazioni indipendenti.
+        \item \key{Spazio:} le stesse celle compaiono in tutti gli split.
+        \item \key{Shift:} prevalenza da 0.047 nel train a 0.148 nel test.
+        \item \key{Test storico:} il pilot aveva già mostrato lo stesso periodo.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item \key{Tuning:} griglia compatta e un seed per configurazione.
+        \item \key{SVM:} assente dal confronto full.
+        \item \key{Incertezza:} bootstrap solo sulla CNN, non sulle differenze.
+        \item \key{Calibrazione:} score grezzi non probabilistici.
+        \item \key{Operatività:} nessuna funzione di costo concordata con un ente.
+      \end{itemize}
+  \end{columns}
+
+  \begin{block}{Perimetro}
+    Questi limiti non annullano il benchmark: definiscono con precisione che cosa il risultato
+    dimostra e che cosa richiederebbe lavoro aggiuntivo.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Conclusioni}
+  \begin{enumerate}
+    \item Abbiamo formulato un caso d'uso climatico reale su 75 anni di open data e costruito
+          target e feature senza contaminare il train con il futuro.
+    \item Il confronto è omogeneo: stessi esempi, split temporali, metrica di selezione e
+          procedura di soglia per tutti i modelli scalabili.
+    \item La \key{1D-CNN} massimizza l'AP di validation; la \key{Logistic Regression} è migliore
+          sul test nelle principali metriche di ranking e classificazione.
+    \item Le baseline restano competitive e tutti i modelli full richiederebbero calibrazione
+          prima di un'interpretazione probabilistica operativa.
+  \end{enumerate}
+
+  \vspace{0.25cm}
+  \begin{block}{Messaggio finale}
+    Il contributo principale non è proclamare il modello più complesso, ma mostrare un protocollo
+    riproducibile e una lettura onesta dei risultati. La consegna è coperta; eventuali nuove run
+    sarebbero estensioni da approvare, non passaggi obbligatori.
+  \end{block}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Appendice · Come leggere le metriche}
+  \begin{table}
+    \small
+    \begin{tabularx}{0.96\textwidth}{lYY}
+      \toprule
+      \textbf{Metrica} & \textbf{Domanda} & \textbf{Nota} \\
+      \midrule
+      Precision & Quanti allarmi sono veri? & Dipende dalla soglia; penalizza i falsi positivi. \\
+      Recall & Quanti eventi intercettiamo? & Dipende dalla soglia; penalizza i falsi negativi. \\
+      F1 & Come bilanciare precision e recall? & Media armonica a una singola soglia. \\
+      ROC-AUC & Quanto separiamo positivi e negativi? & Ranking su tutte le soglie; può apparire ottimista con classi rare. \\
+      AP / PR-AUC & Quanto è buono il ranking dei positivi? & Metrica primaria; il no-skill coincide con la prevalenza. \\
+      BSS & Gli score sono probabilità migliori della climatologia? & $>0$ migliora la climatologia; $<0$ è peggiore. \\
+      \bottomrule
+    \end{tabularx}
+  \end{table}
+
+  \slidenote{Nel codice ``PR-AUC'' è calcolata con \texttt{average\_precision\_score}, quindi è più precisamente Average Precision.}
+\end{frame}
+
+\begin{frame}{Appendice · Griglia del full tuning}
+  \centering
+  \begin{table}
+    \small
+    \begin{tabularx}{0.96\textwidth}{lrY}
+      \toprule
+      \textbf{Modello} & \textbf{Config.} & \textbf{Valori confrontati} \\
+      \midrule
+      Logistic Regression & 3 & $C\in\{0.3,1,3\}$ \\
+      Decision Tree & 6 & depth $\in\{5,10,\mathrm{None}\}$; leaf $\in\{1,20\}$ \\
+      Random Forest & 4 & 100 alberi; depth $\in\{10,\mathrm{None}\}$; leaf $\in\{1,20\}$ \\
+      LSTM & 2 & hidden 32/64; 1/2 layer; learning rate 0.003/0.001 \\
+      1D-CNN & 2 & hidden 32/64; learning rate 0.003/0.001 \\
+      BiLSTM + Attention & 2 & hidden 32/64; learning rate 0.003/0.001 \\
+      \midrule
+      \textbf{Totale} & \textbf{19} & tutte sul train completo da 11.425.023 righe \\
+      \bottomrule
+    \end{tabularx}
+  \end{table}
+
+  \begin{itemize}
+    \item modelli neurali: Adam, \texttt{BCEWithLogitsLoss}, massimo 15 epoche, patience 3;
+    \item prima configurazione con seed 42, seconda con seed 43;
+    \item ricerca volutamente compatta: non è un'ottimizzazione esaustiva.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Appendice · Incertezza della CNN selezionata}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{table}
+        \small
+        \begin{tabular}{lrr}
+          \toprule
+          \textbf{Metrica} & \textbf{Stima} & \textbf{IC 95\%} \\
+          \midrule
+          AP & 0.3722 & $[0.2695,\ 0.4472]$ \\
+          ROC-AUC & 0.7698 & $[0.7449,\ 0.7933]$ \\
+          F1 & 0.4187 & $[0.3417,\ 0.4772]$ \\
+          BSS & $-0.6981$ & $[-1.2763,\ -0.4040]$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item 1.000 repliche bootstrap a blocchi annuali;
+        \item ogni replica ricampiona i sette anni di test e conserva insieme giorni e celle;
+        \item il blocco preserva parte della dipendenza temporale;
+        \item gli intervalli riguardano la sola CNN, non la differenza CNN--LogReg.
+      \end{itemize}
+  \end{columns}
+
+  \begin{block}{Punto importante}
+    L'intero intervallo del BSS è negativo: la conclusione sulla mancata calibrazione della CNN
+    è robusta rispetto al ricampionamento annuale adottato.
+  \end{block}
+\end{frame}
+
+\end{document}
