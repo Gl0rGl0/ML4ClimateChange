@@ -1,5 +1,12 @@
 # Piano di completamento — ML4ClimateChange / AI4WATER
 
+> **Aggiornamento del 24 agosto 2026:** la parte sperimentale principale di
+> questo piano e' stata eseguita. Il full tuning omogeneo finale e il relativo
+> stato della consegna sono documentati in
+> [`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+> Questo file resta l'handoff storico e il vincolo di scope; per numeri e prossimi
+> passi correnti prevale lo snapshot finale.
+
 > Stato fotografato il **2026-08-11**, branch `early-warning`, commit iniziale di
 > riferimento `5cf239c`.
 >

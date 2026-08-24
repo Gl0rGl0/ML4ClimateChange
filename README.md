@@ -6,9 +6,21 @@ evapotraspirativa e irrigua: anticiparle di qualche giorno supporta la gestione 
 idriche. La Capitanata è il **Capitanata Coastal Irrigation District**, l'unico sito italiano del
 progetto **AI4WATER** (*Proposta 6 — Open Data Climatici*, con i modelli della *Proposta 3*).
 
-> La pipeline è stata sviluppata e validata sul **bacino del Po** e poi portata sul sito reale.
-> I risultati storici del Po restano documentati sotto: sono la prova che il metodo regge, e il
-> termine di paragone del run sulla Capitanata.
+> **Stato esperimenti (24 agosto 2026):** il full tuning omogeneo sul train
+> completo e' terminato. Protocollo, tutte le 19 configurazioni, log, metriche,
+> soglie, bootstrap, limiti e interpretazione sono versionati nella fonte
+> canonica
+> [`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+> La 1D-CNN e' il vincitore selezionato sulla validation; sul test la Logistic
+> Regression ottiene le metriche di ranking e F1 migliori. Lo snapshot del
+> [23 agosto](results/capitanata_homogeneous_20260823_eebc9d9/) resta il pilot.
+> I confronti numerici storici riportati piu' sotto usano protocolli differenti
+> e non vanno presentati come risultati finali.
+
+> La pipeline e' stata sviluppata inizialmente sul **bacino del Po** e poi portata
+> sul caso di studio reale della Capitanata. I risultati del Po restano come
+> contesto storico, ma usano protocolli diversi e non dimostrano da soli la
+> prestazione del benchmark finale.
 
 ---
 
@@ -19,19 +31,23 @@ prevede se **fra `LEAD` giorni** (default **+3**) sarà in corso un'ondata di ca
 di griglia **ERA5-Land 0.1°** (513 celle di terra sul box `[N 43, W 14, S 40, E 17.5]`).
 
 - **Evento target — due definizioni**, entrambe con soglie calcolate **solo sul train** (no leakage):
-  - **Perkins & Alexander 2013** (`--label pa`, la principale): `tmax` sopra il **P90 del proprio
-    giorno dell'anno** (finestra ±15 gg) per **≥ 3 giorni consecutivi**. Estremo *relativo* alla
-    stagione.
+  - **Variante CTX90pct ispirata a Perkins & Alexander** (`--label pa`, usata nel
+    benchmark finale): `tmax` sopra il **P90 del proprio giorno dell'anno**
+    (finestra ±15 gg) per **≥ 3 giorni consecutivi**. Non e'
+    un'implementazione letterale completa dello standard pubblicato.
   - **P90 piatto** (`--label flat`, storica): `tmax` sopra un **unico P90 per cella** per ≥ 3 giorni.
     È la definizione dei run sul Po, tenuta per confrontabilità.
-- **Modelli del Corso (`docs/`) + PyTorch LSTM** — Logistic Regression / Decision Tree / Random Forest / SVM + **PyTorch LSTMClassifier**;
-  **tuning** (`GridSearchCV` su `PredefinedSplit`) e **calibrazione** (`CalibratedClassifierCV`).
-  Il modello operativo principale è la **LogReg calibrata**, affiancata dal confronto con **Random Forest** e **LSTM**.
-- **Output operativo** — probabilità → **4 livelli di allerta** (verde/giallo/arancione/rosso),
-  tarati sulla sola validation, e mappe spaziali interattive.
+- **Confronto finale** — Logistic Regression, Decision Tree, Random Forest,
+  LSTM, 1D-CNN e BiLSTM + Attention sul train completo; SVM RBF resta nel solo
+  benchmark reduced da 50.000 righe per ragioni di scalabilita'.
+- **Output** — score binari, soglie scelte sulla validation, metriche, reliability
+  e mappe prototipali. I quattro livelli di allerta sono una visualizzazione del
+  prototipo: il full tuning mostra che gli score non sono ancora probabilita'
+  operative calibrate.
 - **Feature chiave** — anomalia climatica (`tmax/tmean − clima(giorno)`), *heat-margin*
   (`tmax − soglia`) e soprattutto l'**anomalia di Z500** (geopotenziale 500 hPa): la firma del
-  **blocco anticiclonico** che *causa* l'ondata giorni prima — predittore causale, non sintomo.
+  **blocco anticiclonico** associato alle ondate: e' un predittore sinottico
+  fisicamente motivato, non una prova causale prodotta dal benchmark.
 
 ---
 
@@ -41,8 +57,8 @@ di griglia **ERA5-Land 0.1°** (513 celle di terra sul box `[N 43, W 14, S 40, E
 |---|---|
 | [`map_visualization.html`](map_visualization.html) | **Mappa temporale interattiva avanzata**: visualizza la pressione $Z_{500}$ a scala europea ($0.25^\circ$) sovrapposta alle temperature e alle allerte canicola della Capitanata ($0.1^\circ$) con player temporale. |
 | [`train_capitanata_models.py`](train_capitanata_models.py) | **Script di addestramento comparativo completo**: addestra e valuta tutti e 5 i modelli del corso (`docs/`) + la rete PyTorch `LSTMClassifier`. |
-| [`honest_eval.py`](honest_eval.py) | **Valutazione critica parametrica**: ablation, CV spaziale, reliability, CI bootstrap. Script per metriche e grafici ufficiali. |
-| `code/heatwave/labels.py` | Label Perkins & Alexander (climatologia per giorno-dell'anno, run ≥ 3 gg). |
+| [`honest_eval.py`](honest_eval.py) | Valutazione storica: ablation, CV spaziale, reliability e CI bootstrap. |
+| `code/heatwave/labels.py` | Variante CTX90pct train-only (climatologia per giorno dell'anno, run ≥ 3 gg). |
 | `code/heatwave/merge_capitanata.py` | Unisce i file CDS in un solo NetCDF + controlli di sanità. |
 | `code/heatwave/download_capitanata.py`, `download_z500.py` | Download ERA5-Land e z500 dal CDS (completati). |
 | `code/heatwave/*.sbatch` | Job SLURM per merge, valutazione ed addestramento modelli sul cluster (`eval_capitanata.sbatch`, `train_models_cluster.sbatch`). |
@@ -69,7 +85,7 @@ di griglia **ERA5-Land 0.1°** (513 celle di terra sul box `[N 43, W 14, S 40, E
 
 ## Validazione & Risultati Sperimentali
 
-### 1 · Capitanata, 75 anni, griglia piena — Run Ufficiali
+### 1 · Capitanata, 75 anni, griglia piena — Run storico `honest_eval`
 
 513 celle di terra × 27.394 giorni, split train 1950–2010 / val 2011–2017 / **test 2018–2024**,
 LEAD +3, LogReg calibrata + z500, **CI bootstrap 1000 repliche** (blocchi per anno).
@@ -98,7 +114,7 @@ Lo script addestra e confronta 6 modelli:
 5. **PyTorch LSTM Classifier** (Rete neurale ricorsiva)
 6. **PyTorch 1D-CNN Classifier** (Rete neurale convoluzionale)
 
-#### Tabella Ufficiale di Confronto dei 6 Modelli (Test Period, Prevalenza = 0.201, LEAD = +3 giorni):
+#### Tabella storica non omogenea dei 6 modelli (Test Period, Prevalenza = 0.201, LEAD = +3 giorni)
 
 | Modello | F1@0.5 | Precision | Recall | ROC-AUC | PR-AUC | Tempo Addestramento |
 |---|---|---|---|---|---|---|

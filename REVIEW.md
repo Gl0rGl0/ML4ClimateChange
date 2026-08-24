@@ -1,5 +1,11 @@
 # Review onesta — Early-warning ondate di calore
 
+> **Nota di stato (24 agosto 2026):** questa review riguarda la pipeline storica
+> sul bacino del Po e i precedenti run `honest_eval`; non contiene il confronto
+> omogeneo finale sulla Capitanata. Per protocollo, risultati e limiti correnti
+> usare
+> [`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+
 Valutazione critica del modulo `early_warning.ipynb` (branch `early-warning`) su dati ERA5
 reali (`data/era5_daily_enriched_2018_2023.nc`). Tutti i numeri sotto sono **riproducibili**
 con `.venv/bin/python honest_eval.py` (non sono presi dal README, ma rigenerati dal codice).

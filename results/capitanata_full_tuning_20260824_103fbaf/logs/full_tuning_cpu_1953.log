@@ -1,0 +1,114 @@
+job=1953 host=corso-informatica-t4 stage=full_tuning_cpu start=2026-08-24T00:39:57+02:00
+torch 2.13.0+cpu threads 40
+Fit StandardScaler su 11,425,023 righe train-only
+[1/6] Logistic Regression: 3 configurazioni
+  config 1: {'C': 0.3}
+    validation PR-AUC=0.31419, tempo=601.1s
+  config 2: {'C': 1.0}
+    validation PR-AUC=0.31417, tempo=562.4s
+  config 3: {'C': 3.0}
+    validation PR-AUC=0.31425, tempo=626.3s
+[2/6] Decision Tree: 6 configurazioni
+  config 1: {'max_depth': 5, 'min_samples_leaf': 1}
+    validation PR-AUC=0.27145, tempo=690.2s
+  config 2: {'max_depth': 5, 'min_samples_leaf': 20}
+    validation PR-AUC=0.27145, tempo=700.7s
+  config 3: {'max_depth': 10, 'min_samples_leaf': 1}
+    validation PR-AUC=0.28791, tempo=1184.1s
+  config 4: {'max_depth': 10, 'min_samples_leaf': 20}
+    validation PR-AUC=0.28842, tempo=1208.0s
+  config 5: {'max_depth': None, 'min_samples_leaf': 1}
+    validation PR-AUC=0.12426, tempo=2290.2s
+  config 6: {'max_depth': None, 'min_samples_leaf': 20}
+    validation PR-AUC=0.14891, tempo=2229.3s
+[3/6] Random Forest: 4 configurazioni
+  config 1: {'max_depth': 10, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.31256, tempo=372.4s
+  config 2: {'max_depth': 10, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.31686, tempo=373.7s
+  config 3: {'max_depth': None, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.26813, tempo=618.5s
+  config 4: {'max_depth': None, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.29300, tempo=594.6s
+[4/6] LSTM: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'num_layers': 1, 'dropout': 0.1, 'learning_rate': 0.003}
+      epoch 01: loss=0.81470, validation PR-AUC=0.28035
+      epoch 02: loss=0.63268, validation PR-AUC=0.27454
+      epoch 03: loss=0.56847, validation PR-AUC=0.25065
+      epoch 04: loss=0.53358, validation PR-AUC=0.24762
+    validation PR-AUC=0.28035, tempo=1313.9s
+  config 2: {'hidden_dim': 64, 'num_layers': 2, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=0.84915, validation PR-AUC=0.28751
+      epoch 02: loss=0.56989, validation PR-AUC=0.28769
+      epoch 03: loss=0.45705, validation PR-AUC=0.28948
+      epoch 04: loss=0.40094, validation PR-AUC=0.26728
+      epoch 05: loss=0.36652, validation PR-AUC=0.29118
+      epoch 06: loss=0.34166, validation PR-AUC=0.27553
+      epoch 07: loss=0.32390, validation PR-AUC=0.27621
+      epoch 08: loss=0.30941, validation PR-AUC=0.26637
+    validation PR-AUC=0.29118, tempo=3663.8s
+[5/6] 1D-CNN: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'dropout': 0.2, 'learning_rate': 0.003}
+      epoch 01: loss=0.87100, validation PR-AUC=0.32943
+      epoch 02: loss=0.74404, validation PR-AUC=0.30056
+      epoch 03: loss=0.69381, validation PR-AUC=0.29392
+      epoch 04: loss=0.66533, validation PR-AUC=0.27241
+    validation PR-AUC=0.32943, tempo=815.8s
+  config 2: {'hidden_dim': 64, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=0.91704, validation PR-AUC=0.31562
+      epoch 02: loss=0.78847, validation PR-AUC=0.32716
+      epoch 03: loss=0.72144, validation PR-AUC=0.32455
+      epoch 04: loss=0.67607, validation PR-AUC=0.34013
+      epoch 05: loss=0.64634, validation PR-AUC=0.27840
+      epoch 06: loss=0.62174, validation PR-AUC=0.31918
+      epoch 07: loss=0.60461, validation PR-AUC=0.29618
+    validation PR-AUC=0.34013, tempo=1450.5s
+[6/6] BiLSTM + Attention: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'dropout': 0.2, 'learning_rate': 0.003}
+      epoch 01: loss=0.76878, validation PR-AUC=0.28705
+      epoch 02: loss=0.52065, validation PR-AUC=0.26378
+      epoch 03: loss=0.43942, validation PR-AUC=0.26710
+      epoch 04: loss=0.39774, validation PR-AUC=0.26468
+    validation PR-AUC=0.28705, tempo=1984.0s
+  config 2: {'hidden_dim': 64, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=0.82857, validation PR-AUC=0.26634
+      epoch 02: loss=0.52176, validation PR-AUC=0.26127
+      epoch 03: loss=0.39620, validation PR-AUC=0.25247
+      epoch 04: loss=0.33493, validation PR-AUC=0.25164
+    validation PR-AUC=0.26634, tempo=3192.4s
+Bootstrap a blocchi per anno del vincitore: 1000 repliche
+    bootstrap 100/1000
+    bootstrap 200/1000
+    bootstrap 300/1000
+    bootstrap 400/1000
+    bootstrap 500/1000
+    bootstrap 600/1000
+    bootstrap 700/1000
+    bootstrap 800/1000
+    bootstrap 900/1000
+    bootstrap 1000/1000
+Completato. Vincitore su validation: 1D-CNN
+	Command being timed: "python -u src/run_capitanata_benchmark.py --prepared-dir prepared --output-dir results/full_tuning_frozen_grid --experiment full_tuning --max-epochs 15 --patience 3 --batch-size 4096 --inference-batch-size 16384 --num-workers 8 --bootstrap 1000"
+	User time (seconds): 442433.81
+	System time (seconds): 51367.54
+	Percent of CPU this job got: 1915%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:09:41
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 34811996
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 4
+	Minor (reclaiming a frame) page faults: 2890967436
+	Voluntary context switches: 83343702
+	Involuntary context switches: 2095469
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 7836288
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+job=1953 stage=full_tuning_cpu end=2026-08-24T07:49:41+02:00

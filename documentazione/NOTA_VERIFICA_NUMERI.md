@@ -1,5 +1,12 @@
 # Nota di verifica sui numeri del paper
 
+> **Aggiornamento del 24 agosto 2026:** questa nota verifica i risultati storici
+> disponibili prima del full tuning omogeneo. Il benchmark finale successivo e'
+> documentato in
+> [`../results/capitanata_full_tuning_20260824_103fbaf/`](../results/capitanata_full_tuning_20260824_103fbaf/).
+> Il paper non va riallineato copiando selettivamente numeri da questa nota: le
+> nuove tabelle devono usare lo snapshot finale come fonte unica.
+
 **Data:** 2026-08-23 · **Oggetto:** `paper_heatwave_capitanata.tex` (commit `ca617b1`)
 **Stato:** ✅ **CORRETTO NEL PAPER il 2026-08-23.** Tutti i problemi elencati sotto sono stati risolti;
 questa nota resta come traccia di cosa è stato trovato, come è stato verificato e cosa è cambiato.

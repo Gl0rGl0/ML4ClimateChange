@@ -1,0 +1,106 @@
+{
+  "created_at_utc": "2026-08-23T14:25:20.532428+00:00",
+  "evaluation_files": {
+    "test": {
+      "X": "X_test.npy",
+      "baseline_climatology": "baseline_climatology_test.npy",
+      "baseline_persistence": "baseline_persistence_test.npy",
+      "target_dates": "target_dates_test.npy",
+      "target_indices": "target_indices_test.npy",
+      "y": "y_test.npy"
+    },
+    "validation": {
+      "X": "X_validation.npy",
+      "baseline_climatology": "baseline_climatology_validation.npy",
+      "baseline_persistence": "baseline_persistence_validation.npy",
+      "target_dates": "target_dates_validation.npy",
+      "target_indices": "target_indices_validation.npy",
+      "y": "y_validation.npy"
+    }
+  },
+  "git_revision": "eebc9d956a2301ec6453ad77849b0087d7f7e71a",
+  "grid": {
+    "lat_max": 43.0,
+    "lat_min": 40.0,
+    "lon_max": 17.5,
+    "lon_min": 14.0,
+    "n_cells": 513
+  },
+  "hostname": "corso-informatica-t4",
+  "modes": {
+    "full": {
+      "files": {
+        "X_train": "X_train_full.npy",
+        "y_train": "y_train_full.npy"
+      },
+      "n_rows": 11425023
+    },
+    "reduced": {
+      "files": {
+        "X_train": "X_train_reduced.npy",
+        "sample_row_ids": "sample_row_ids.npy",
+        "y_train": "y_train_reduced.npy"
+      },
+      "sample_prevalence": 0.04728,
+      "sample_seed": 42,
+      "sample_size": 50000
+    }
+  },
+  "protocol": {
+    "climatology_window_radius_days": 15,
+    "feature_names": [
+      "tmax",
+      "tmin",
+      "tmean",
+      "trange",
+      "tmax_anom",
+      "tmean_anom",
+      "heat_margin",
+      "z500_anom",
+      "sin_doy",
+      "cos_doy"
+    ],
+    "flatten_order": "time-major, cell, look_back, feature",
+    "horizon_index_offset": 9,
+    "lead_days": 3,
+    "look_back_days": 7,
+    "minimum_consecutive_hot_days": 3,
+    "percentile": 0.9,
+    "target": "CTX90pct, climatologia train-only con finestra mobile di 31 giorni",
+    "train_end_year": 2010,
+    "validation_end_year": 2017
+  },
+  "python": "3.10.12 (main, Jun 22 2026, 18:55:27) [GCC 11.4.0]",
+  "slurm_job_id": "1947",
+  "source": {
+    "path": "/home/dlstudenti/mldm/cesari/ml4climate/data/era5land_capitanata_1950_2024.nc",
+    "sha256": "61b641da4b43e2b389cd506a9104ce7e8916d060e1cdd51cdc1619ca32e3aeeb",
+    "size_bytes": 99937095
+  },
+  "splits": {
+    "test": {
+      "first_target": "2018-01-01",
+      "last_target": "2024-12-31",
+      "n_positive": 194369,
+      "n_rows": 1311741,
+      "n_target_days": 2557,
+      "prevalence": 0.14817635493592105
+    },
+    "train": {
+      "first_target": "1950-01-10",
+      "last_target": "2010-12-31",
+      "n_positive": 540725,
+      "n_rows": 11425023,
+      "n_target_days": 22271,
+      "prevalence": 0.04732813229347547
+    },
+    "validation": {
+      "first_target": "2011-01-01",
+      "last_target": "2017-12-31",
+      "n_positive": 140681,
+      "n_rows": 1311741,
+      "n_target_days": 2557,
+      "prevalence": 0.1072475435318405
+    }
+  }
+}

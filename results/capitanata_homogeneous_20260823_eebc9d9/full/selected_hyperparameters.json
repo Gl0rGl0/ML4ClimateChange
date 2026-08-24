@@ -1,0 +1,56 @@
+{
+  "models": {
+    "bilstm_attention": {
+      "best_epoch": 1,
+      "parameters": {
+        "dropout": 0.2,
+        "hidden_dim": 32,
+        "learning_rate": 0.003
+      },
+      "validation_pr_auc": 0.2870464093966431
+    },
+    "cnn": {
+      "best_epoch": 1,
+      "parameters": {
+        "dropout": 0.2,
+        "hidden_dim": 32,
+        "learning_rate": 0.003
+      },
+      "validation_pr_auc": 0.3294251506777462
+    },
+    "decision_tree": {
+      "best_epoch": null,
+      "parameters": {
+        "max_depth": 5,
+        "min_samples_leaf": 20
+      },
+      "validation_pr_auc": 0.27145285056780666
+    },
+    "logreg": {
+      "best_epoch": null,
+      "parameters": {
+        "C": 0.3
+      },
+      "validation_pr_auc": 0.3141859291222958
+    },
+    "lstm": {
+      "best_epoch": 1,
+      "parameters": {
+        "dropout": 0.1,
+        "hidden_dim": 32,
+        "learning_rate": 0.003,
+        "num_layers": 1
+      },
+      "validation_pr_auc": 0.2803503220277564
+    },
+    "random_forest": {
+      "best_epoch": null,
+      "parameters": {
+        "max_depth": null,
+        "min_samples_leaf": 20,
+        "n_estimators": 100
+      },
+      "validation_pr_auc": 0.29299984738009477
+    }
+  }
+}

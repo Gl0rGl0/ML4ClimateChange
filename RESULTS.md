@@ -1,4 +1,15 @@
 # RISULTATI SPERIMENTALI & BENCHMARK MODELLI ML
+
+> **Avvertenza (24 agosto 2026):** questo file conserva benchmark storici con
+> split e procedure differenti e non e' la fonte canonica del confronto
+> omogeneo. Il full tuning finale, con train/validation/test separati, selezione
+> validation-only e artefatti verificati, e' documentato in
+> [`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+> Lo snapshot del
+> [23 agosto](results/capitanata_homogeneous_20260823_eebc9d9/) e' il pilot.
+> Non combinare numeri fra questi protocolli e non usare le tabelle sotto come
+> risultati finali della consegna.
+
 ## Early-Warning Ondate di Calore in Capitanata (1950–2024, 75 Anni)
 
 **Progetto**: AI4WATER — Distretto Irriguo della Capitanata / Gargano  
@@ -10,7 +21,7 @@
 
 ---
 
-## 🏆 Tabella Comparativa Finale dei 5 Modelli
+## Tabella comparativa storica dei modelli (non finale)
 
 I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ricorsiva PyTorch LSTMClassifier proposta dal progetto sono stati addestrati ed usati per l'inferenza sul test set (2018–2024):
 
