@@ -1,0 +1,77 @@
+job 1830 | corso-informatica-t4 | 8 cpu | 32768M
+lun 3 ago 2026, 11:36:14, CEST
+
+==============================================================================
+0. DATI
+==============================================================================
+Griglia: 513 celle (31x36 su 0.10deg, 603 di mare scartate) | giorni: 27394 (1950-01-01 -> 2024-12-31)
+Label heatwave: P90 per cella sul train, >=3gg consecutivi
+Split: train 22280 / val 2557 / test 2557 | dewpoint: assente | sinottici: z500
+
+==============================================================================
+1. ABLATION: base -> +termiche -> +z500 -> +z500+suolo (feature engineering)
+==============================================================================
+Modello = migliore per PR-AUC. BSS su prob. NON calibrate (la calibrazione lo alza).
++termiche = anomalia tmax/tmean + heat-margin; +z500 = anomalia geopotenziale (causa
+anticiclonica); +suolo = + deficit idrico (swvl1). Isola il contributo MARGINALE di ognuno.
+
+LEAD= 3 base          LogReg       F1=0.709  PR-AUC=0.732  BSS=+0.089
+LEAD= 3 +termiche     LogReg       F1=0.711  PR-AUC=0.752  BSS=+0.038
+LEAD= 3 +z500         LogReg       F1=0.717  PR-AUC=0.802  BSS=+0.068
+
+=> z500 aggiunge segnale (causa anticiclonica); il SUOLO e' neutro/negativo
+   (ridondante, come l'umidita' a 2m) -> modello finale = termiche + z500, SENZA suolo.
+
+==============================================================================
+2. CV SPAZIALE leave-cells-out (autocorrelazione spaziale)
+==============================================================================
+celle held-out (mai viste in train): 102 su 513
+LogReg su celle nuove: F1=0.579  PR-AUC=0.643
+=> molto piu' alto dello split TEMPORALE (vedi notebook): le celle 'nuove' sono
+   predette dai vicini negli stessi giorni. Valutare nello spazio senza separare nel
+   tempo e' ingannevole; lo split temporale del notebook e' la scelta giusta.
+
+==============================================================================
+3. MODELLO FINALE (termiche + z500) calibrato: metriche UFFICIALI + reliability
+==============================================================================
+LEAD=3, test 2018-2024, LogReg+z500 CALIBRATA (numeri ufficiali per README/REVIEW):
+  F1@0.5    = 0.712   (precision 0.779 / recall 0.655)
+  ROC-AUC   = 0.975
+  PR-AUC    = 0.802   (no-skill = prevalenza = 0.126)
+  Brier     = 0.0440
+  BSS (vs climatologia) = +0.435
+
+  CI 95% bootstrap (1000 repliche, blocchi per anno su 7 anni di test):
+    F1       [0.633, 0.767]
+    PR-AUC   [0.720, 0.857]
+    ROC-AUC  [0.969, 0.981]
+    BSS      [0.327, 0.514]
+  -> reliability salvato in images/early_warning/reliability_capitanata_flat.png
+
+==============================================================================
+FATTO
+==============================================================================
+	Command being timed: "python -u honest_eval.py --data data/era5land_capitanata_1950_2024.nc --train-end 2010 --val-end 2017 --label flat --float32 --bootstrap 1000 --leads 3 --img-suffix _capitanata_flat"
+	User time (seconds): 10561.44
+	System time (seconds): 182.26
+	Percent of CPU this job got: 333%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 53:39.57
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 22665916
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4452698
+	Voluntary context switches: 21016
+	Involuntary context switches: 210559
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 192
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+lun 3 ago 2026, 12:29:54, CEST

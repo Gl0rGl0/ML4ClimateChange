@@ -1,0 +1,155 @@
+job=1950 host=corso-informatica-t4 stage=reduced_cpu start=2026-08-23T18:19:17+02:00
+torch 2.13.0+cpu threads 40
+Fit StandardScaler su 50,000 righe train-only
+[1/7] Logistic Regression: 3 configurazioni
+  config 1: {'C': 0.3}
+    validation PR-AUC=0.31597, tempo=5.4s
+  config 2: {'C': 1.0}
+    validation PR-AUC=0.31578, tempo=5.5s
+  config 3: {'C': 3.0}
+    validation PR-AUC=0.31591, tempo=6.6s
+[2/7] Decision Tree: 6 configurazioni
+  config 1: {'max_depth': 5, 'min_samples_leaf': 1}
+    validation PR-AUC=0.26128, tempo=2.8s
+  config 2: {'max_depth': 5, 'min_samples_leaf': 20}
+    validation PR-AUC=0.26154, tempo=2.8s
+  config 3: {'max_depth': 10, 'min_samples_leaf': 1}
+    validation PR-AUC=0.24074, tempo=4.8s
+  config 4: {'max_depth': 10, 'min_samples_leaf': 20}
+    validation PR-AUC=0.25158, tempo=4.7s
+  config 5: {'max_depth': None, 'min_samples_leaf': 1}
+    validation PR-AUC=0.12733, tempo=7.1s
+  config 6: {'max_depth': None, 'min_samples_leaf': 20}
+    validation PR-AUC=0.20506, tempo=5.9s
+[3/7] Random Forest: 4 configurazioni
+  config 1: {'max_depth': 10, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.30260, tempo=2.8s
+  config 2: {'max_depth': 10, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.30056, tempo=2.7s
+  config 3: {'max_depth': None, 'min_samples_leaf': 1, 'n_estimators': 100}
+    validation PR-AUC=0.26996, tempo=3.3s
+  config 4: {'max_depth': None, 'min_samples_leaf': 20, 'n_estimators': 100}
+    validation PR-AUC=0.30872, tempo=2.8s
+[4/7] SVM RBF: 2 configurazioni
+  config 1: {'C': 1.0, 'gamma': 'scale'}
+    validation PR-AUC=0.31707, tempo=3278.4s
+  config 2: {'C': 10.0, 'gamma': 'scale'}
+    validation PR-AUC=0.28263, tempo=2440.2s
+[5/7] LSTM: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'num_layers': 1, 'dropout': 0.1, 'learning_rate': 0.003}
+      epoch 01: loss=1.26662, validation PR-AUC=0.26290
+      epoch 02: loss=1.15513, validation PR-AUC=0.25542
+      epoch 03: loss=1.07272, validation PR-AUC=0.29455
+      epoch 04: loss=1.01127, validation PR-AUC=0.30965
+      epoch 05: loss=0.98516, validation PR-AUC=0.30817
+      epoch 06: loss=0.97516, validation PR-AUC=0.30896
+      epoch 07: loss=0.96216, validation PR-AUC=0.31520
+      epoch 08: loss=0.95964, validation PR-AUC=0.31151
+      epoch 09: loss=0.95577, validation PR-AUC=0.31467
+      epoch 10: loss=0.94689, validation PR-AUC=0.31630
+      epoch 11: loss=0.94338, validation PR-AUC=0.32592
+      epoch 12: loss=0.93631, validation PR-AUC=0.32323
+      epoch 13: loss=0.93426, validation PR-AUC=0.32592
+      epoch 14: loss=0.93130, validation PR-AUC=0.32213
+    validation PR-AUC=0.32592, tempo=99.1s
+  config 2: {'hidden_dim': 64, 'num_layers': 2, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=1.31919, validation PR-AUC=0.22654
+      epoch 02: loss=1.25342, validation PR-AUC=0.20797
+      epoch 03: loss=1.18128, validation PR-AUC=0.22690
+      epoch 04: loss=1.11104, validation PR-AUC=0.27253
+      epoch 05: loss=1.04977, validation PR-AUC=0.29673
+      epoch 06: loss=1.01402, validation PR-AUC=0.30421
+      epoch 07: loss=0.99767, validation PR-AUC=0.30297
+      epoch 08: loss=0.98862, validation PR-AUC=0.30352
+      epoch 09: loss=0.98331, validation PR-AUC=0.31182
+      epoch 10: loss=0.97884, validation PR-AUC=0.31212
+      epoch 11: loss=0.97642, validation PR-AUC=0.31030
+      epoch 12: loss=0.97681, validation PR-AUC=0.31498
+      epoch 13: loss=0.96563, validation PR-AUC=0.31608
+      epoch 14: loss=0.96385, validation PR-AUC=0.31768
+      epoch 15: loss=0.96530, validation PR-AUC=0.31720
+    validation PR-AUC=0.31768, tempo=155.7s
+[6/7] 1D-CNN: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'dropout': 0.2, 'learning_rate': 0.003}
+      epoch 01: loss=1.25887, validation PR-AUC=0.20559
+      epoch 02: loss=1.17438, validation PR-AUC=0.22369
+      epoch 03: loss=1.13183, validation PR-AUC=0.23891
+      epoch 04: loss=1.09164, validation PR-AUC=0.25227
+      epoch 05: loss=1.06483, validation PR-AUC=0.25736
+      epoch 06: loss=1.04768, validation PR-AUC=0.25394
+      epoch 07: loss=1.03901, validation PR-AUC=0.28044
+      epoch 08: loss=1.02527, validation PR-AUC=0.28601
+      epoch 09: loss=1.01680, validation PR-AUC=0.29321
+      epoch 10: loss=1.00934, validation PR-AUC=0.29625
+      epoch 11: loss=0.99522, validation PR-AUC=0.30254
+      epoch 12: loss=0.99055, validation PR-AUC=0.30840
+      epoch 13: loss=0.98887, validation PR-AUC=0.29046
+      epoch 14: loss=0.97835, validation PR-AUC=0.28907
+      epoch 15: loss=0.97690, validation PR-AUC=0.29856
+    validation PR-AUC=0.30840, tempo=98.1s
+  config 2: {'hidden_dim': 64, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=1.30535, validation PR-AUC=0.22099
+      epoch 02: loss=1.22416, validation PR-AUC=0.21851
+      epoch 03: loss=1.17277, validation PR-AUC=0.21324
+      epoch 04: loss=1.15809, validation PR-AUC=0.21735
+    validation PR-AUC=0.22099, tempo=26.5s
+[7/7] BiLSTM + Attention: 2 configurazioni
+  config 1: {'hidden_dim': 32, 'dropout': 0.2, 'learning_rate': 0.003}
+      epoch 01: loss=1.26041, validation PR-AUC=0.22024
+      epoch 02: loss=1.11679, validation PR-AUC=0.28692
+      epoch 03: loss=1.05560, validation PR-AUC=0.30555
+      epoch 04: loss=1.01852, validation PR-AUC=0.30780
+      epoch 05: loss=0.99293, validation PR-AUC=0.31152
+      epoch 06: loss=0.97889, validation PR-AUC=0.31012
+      epoch 07: loss=0.97575, validation PR-AUC=0.31357
+      epoch 08: loss=0.95893, validation PR-AUC=0.30931
+      epoch 09: loss=0.95528, validation PR-AUC=0.31553
+      epoch 10: loss=0.95458, validation PR-AUC=0.32242
+      epoch 11: loss=0.95225, validation PR-AUC=0.31910
+      epoch 12: loss=0.94929, validation PR-AUC=0.31568
+      epoch 13: loss=0.94037, validation PR-AUC=0.33470
+      epoch 14: loss=0.93482, validation PR-AUC=0.34021
+      epoch 15: loss=0.93029, validation PR-AUC=0.32878
+    validation PR-AUC=0.34021, tempo=258.4s
+  config 2: {'hidden_dim': 64, 'dropout': 0.2, 'learning_rate': 0.001}
+      epoch 01: loss=1.29024, validation PR-AUC=0.21879
+      epoch 02: loss=1.16493, validation PR-AUC=0.22406
+      epoch 03: loss=1.08463, validation PR-AUC=0.28713
+      epoch 04: loss=1.04920, validation PR-AUC=0.30118
+      epoch 05: loss=1.01991, validation PR-AUC=0.29761
+      epoch 06: loss=0.99820, validation PR-AUC=0.30278
+      epoch 07: loss=0.97967, validation PR-AUC=0.29847
+      epoch 08: loss=0.97795, validation PR-AUC=0.31231
+      epoch 09: loss=0.97555, validation PR-AUC=0.30868
+      epoch 10: loss=0.97053, validation PR-AUC=0.31278
+      epoch 11: loss=0.96598, validation PR-AUC=0.31195
+      epoch 12: loss=0.96190, validation PR-AUC=0.30976
+      epoch 13: loss=0.95442, validation PR-AUC=0.32054
+      epoch 14: loss=0.95240, validation PR-AUC=0.31319
+      epoch 15: loss=0.95276, validation PR-AUC=0.30999
+    validation PR-AUC=0.32054, tempo=365.9s
+Completato. Vincitore su validation: BiLSTM + Attention
+	Command being timed: "python -u src/run_capitanata_benchmark.py --prepared-dir prepared --output-dir results/reduced_svm_serial --experiment reduced --max-epochs 15 --patience 3 --batch-size 4096 --inference-batch-size 16384 --num-workers 8"
+	User time (seconds): 38745.76
+	System time (seconds): 2922.89
+	Percent of CPU this job got: 434%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:39:39
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6629204
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 53312859
+	Voluntary context switches: 9112090
+	Involuntary context switches: 160504
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1653152
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+job=1950 stage=reduced_cpu end=2026-08-23T20:58:59+02:00

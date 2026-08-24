@@ -1,6 +1,50 @@
-*daily*.nc
-*weather*.nc
-.venv
+*.nc
+# eccezione: il dataset arricchito (piccolo, 403K) e' versionato per riproducibilita'
+!data/era5_daily_enriched_2018_2023.nc
+.venv/
+.DS_Store
+# appunti personali, non fanno parte della consegna
+GUIDA_PERSONALE.md
+documentazione/note_lettura.*
+__pycache__/
+.claude/
+
+# log scratch dei download/esecuzioni
+data/*.log
+data/*.json
+data/*.js
+data/gargano/
+data/z500/
+scratch/
+
+# materiale intermedio dei download (chunk CDS, stato richieste, cache Open-Meteo)
+data/enriched_chunks/
+data/om_cache/
+
 results_local/*
-__pycache__
-code
+results_early_warning/*
+# chiavi/segreti locali (mai versionati)
+.secrets/
+
+# build della relazione: si versiona soltanto il sorgente TeX
+documentazione/paper_heatwave_capitanata.aux
+documentazione/paper_heatwave_capitanata.log
+documentazione/paper_heatwave_capitanata.out
+documentazione/paper_heatwave_capitanata.pdf
+documentazione/presentazione_heatwave_capitanata.aux
+documentazione/presentazione_heatwave_capitanata.log
+documentazione/presentazione_heatwave_capitanata.out
+documentazione/presentazione_heatwave_capitanata.pdf
+documentazione/presentazione_heatwave_capitanata.nav
+documentazione/presentazione_heatwave_capitanata.snm
+documentazione/presentazione_heatwave_capitanata.synctex.gz
+documentazione/presentazione_heatwave_capitanata.toc
+documentazione/presentazione_heatwave_capitanata.vrb
+documentazione/*.fls
+documentazione/*.fdb_latexmk
+
+# eccezione: i log di valutazione citati dal paper come fonte dei numeri
+# (poche KB di testo, contengono comando, split e CI: servono alla riproducibilita')
+!data/eval_capitanata.log
+!data/eval_capitanata_flat.log
+!data/baselines_capitanata.log

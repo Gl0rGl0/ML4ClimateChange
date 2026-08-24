@@ -1,0 +1,7 @@
+model,config_index,parameters,validation_pr_auc,best_epoch,elapsed_seconds
+logreg,1,"{""C"": 0.3}",0.3141859291222958,,591.2737603187561
+decision_tree,1,"{""max_depth"": 5, ""min_samples_leaf"": 20}",0.27145285056780666,,663.7723286151886
+random_forest,1,"{""max_depth"": null, ""min_samples_leaf"": 20, ""n_estimators"": 100}",0.29299984738009477,,597.6828544139862
+lstm,1,"{""dropout"": 0.1, ""hidden_dim"": 32, ""learning_rate"": 0.003, ""num_layers"": 1}",0.2803503220277564,1.0,1623.0597004890442
+cnn,1,"{""dropout"": 0.2, ""hidden_dim"": 32, ""learning_rate"": 0.003}",0.3294251506777462,1.0,902.5968627929688
+bilstm_attention,1,"{""dropout"": 0.2, ""hidden_dim"": 32, ""learning_rate"": 0.003}",0.2870464093966431,1.0,2380.267181158066

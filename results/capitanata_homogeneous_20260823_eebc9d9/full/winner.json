@@ -1,0 +1,7 @@
+{
+  "model": "cnn",
+  "model_label": "1D-CNN",
+  "official": true,
+  "selection_metric": "validation_pr_auc",
+  "validation_pr_auc": 0.3294251506777462
+}

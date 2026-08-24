@@ -1,0 +1,7 @@
+{
+  "model": "bilstm_attention",
+  "model_label": "BiLSTM + Attention",
+  "official": false,
+  "selection_metric": "validation_pr_auc",
+  "validation_pr_auc": 0.3402122690503465
+}
