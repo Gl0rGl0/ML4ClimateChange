@@ -10,7 +10,7 @@ IP **privato** → serve la **VPN di Ateneo**. Guida SLURM originale: Ivan Serin
 
 ---
 
-## Cosa stiamo facendo (stato attuale)
+## Stato attuale
 
 Il caso di studio è il **Capitanata / Gargano (Puglia)** — la piana di Foggia, cioè il
 *Capitanata Coastal Irrigation District*, l'unico sito italiano reale del progetto
@@ -20,13 +20,24 @@ Il caso di studio è il **Capitanata / Gargano (Puglia)** — la piana di Foggia
 (225 file) + geopotenziale **z500** 1950–2024 (75 file), verificati senza buchi né file
 troncati. Il watchdog che li teneva vivi si è auto-rimosso a completamento.
 
-Siamo nella fase di **valutazione**, che gira **via SLURM** (non più processi in `nohup`):
+La valutazione omogenea finale e' **conclusa**. Il job CPU `1953` ha eseguito il
+full tuning dei sei modelli scalabili su 11.425.023 righe: 19 configurazioni,
+selezione validation-only, test finale e 1.000 bootstrap. E' terminato il 24
+agosto 2026 in `7h09m41s`, exit status `0`, con picco di circa `33,2 GiB`.
+Artefatti e rapporto completo sono in
+[`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+
+I passaggi principali eseguiti sul cluster sono:
 
 | Cosa | Comando | Esito |
 |---|---|---|
 | Merge 300 file → 1 NetCDF | `merge_capitanata.sbatch` | fatto → `data/era5land_capitanata_1950_2024.nc` (96 MB) |
 | Valutazione 75 anni, label Perkins & Alexander | `eval_capitanata.sbatch --label pa` | fatto → `logs/eval_1828.log` |
 | Valutazione 75 anni, label piatta (confronto col Po) | `eval_capitanata.sbatch --label flat` | `logs/eval_1830.log` |
+| Preparazione benchmark omogeneo | job `1947` | fatto → 11,4 M train + validation/test comuni |
+| Benchmark reduced, inclusa SVM | job `1950` | fatto → 50.000 righe comuni |
+| Pilot full | job `1951` | fatto → sei modelli, parametri scelti sul reduced |
+| Full tuning finale | job `1953` | fatto → sei modelli, 19 configurazioni sul full |
 
 - Workspace: `~/cesari/ml4climate/` (account condiviso `mldm` → ognuno la sua cartella).
 - Codice, tutto versionato in `code/heatwave/`: `download_capitanata.py`, `download_z500.py`,
@@ -34,8 +45,10 @@ Siamo nella fase di **valutazione**, che gira **via SLURM** (non più processi i
 - Dati: `data/gargano/` (temperature grezze), `data/z500/` (z500 grezzo),
   `data/era5land_capitanata_1950_2024.nc` (il file che usa la pipeline).
 
-**Prossimo passo**: portare i risultati nel notebook e nel README (framing Capitanata al
-posto del Po). I risultati numerici sono nel README, sezione *Validazione*.
+**Prossimo passo**: nessun altro calcolo e' richiesto sul cluster. Restano
+l'allineamento di elaborato/slide ai risultati canonici e la preparazione
+dell'orale, eseguibili in locale. Gli artefatti pesanti del run vanno conservati
+nella sola directory del gruppo almeno fino alla discussione.
 
 ---
 

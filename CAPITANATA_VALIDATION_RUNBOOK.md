@@ -1,10 +1,12 @@
 # Runbook: validazione omogenea Capitanata
 
-> **Run completato:** lo snapshot del 23 agosto 2026, inclusi protocollo, log,
-> tabelle, soglie e bootstrap, e' in
-> [`results/capitanata_homogeneous_20260823_eebc9d9/`](results/capitanata_homogeneous_20260823_eebc9d9/).
-> Il full documentato li' riusa gli iperparametri reduced ed e' conservato come
-> pilot; il successivo full tuning e' stato approvato il 24 agosto.
+> **Protocollo completato:** il risultato finale del full tuning del 24 agosto
+> 2026, inclusi tutte le 19 configurazioni, protocollo, log, soglie, metriche,
+> bootstrap e interpretazione, e' in
+> [`results/capitanata_full_tuning_20260824_103fbaf/`](results/capitanata_full_tuning_20260824_103fbaf/).
+> Il run del
+> [23 agosto](results/capitanata_homogeneous_20260823_eebc9d9/) e' conservato
+> come pilot del passaggio reduced-to-full.
 
 Questo runbook descrive esclusivamente l'esperimento approvato. Non introduce
 feature o modelli ulteriori: ResNet/"modello 8" resta escluso; SVM viene eseguita
@@ -34,16 +36,18 @@ parita' esatta di dati ed e' secondario.
 
 Il run `full` riusa gli iperparametri scelti dal benchmark ridotto e addestra sui
 circa 11,4 milioni di righe disponibili. Include gli stessi modelli tranne SVM.
-Il suo vincitore, scelto per PR-AUC di validation, e' quello ufficiale. Non si
-deve confrontare direttamente la SVM ridotta con i modelli full.
+Il suo vincitore, scelto per PR-AUC di validation, e' valido per quello snapshot
+pilot; il risultato finale corrente e' il successivo `full_tuning`. Non si deve
+confrontare direttamente la SVM ridotta con i modelli full.
 
-### Full tuning approvato il 24 agosto 2026
+### Full tuning completato il 24 agosto 2026
 
 Il pilot ha mostrato che gli iperparametri deep scelti su 50.000 righe non si
-trasferiscono necessariamente al train completo: tutte le reti full hanno avuto la
-migliore validation alla prima epoca. Il successivo esperimento `full_tuning` prova
-direttamente sugli 11,4 milioni di esempi le stesse griglie gia' dichiarate in
-`TUNING_GRIDS`, senza aggiungere modelli, feature o configurazioni guidate dal test.
+trasferiscono necessariamente al train completo: tutte le reti full avevano avuto
+la migliore validation alla prima epoca. L'esperimento `full_tuning` ha quindi
+provato direttamente sugli 11,4 milioni di esempi le stesse griglie gia'
+dichiarate in `TUNING_GRIDS`, senza aggiungere modelli, feature o configurazioni
+guidate dal test.
 
 - Modelli: i sei modelli full; SVM resta esclusa.
 - Griglia: 3 LogReg, 6 Decision Tree, 4 Random Forest, 2 LSTM, 2 CNN e 2 BiLSTM.
@@ -51,9 +55,16 @@ direttamente sugli 11,4 milioni di esempi le stesse griglie gia' dichiarate in
 - Test `2018-2024`: metriche finali soltanto, mai criterio di selezione.
 - Output: directory nuova; il pilot e i suoi artefatti non vengono sovrascritti.
 
-Il test del pilot e' gia' stato osservato. Per questo griglia e criterio sono
-congelati nel commit precedente al submit e il nuovo run non deve essere modificato
+Il test del pilot era gia' stato osservato. Per questo griglia e criterio sono
+stati congelati nel commit precedente al submit e la run non e' stata modificata
 in risposta a quei risultati.
+
+Il job CPU `1953` ha terminato tutte le 19 configurazioni in `7h09m41s`, con
+picco di circa `33,2 GiB` e exit status `0`. La 1D-CNN e' il vincitore ufficiale
+per PR-AUC di validation (`0,34013`); sul test la Logistic Regression ottiene
+PR-AUC maggiore (`0,39773` contro `0,37219`). La run e' conclusa e non deve essere
+seguita da un ulteriore tuning sullo stesso test. Numeri e limiti completi sono
+nello snapshot canonico indicato sopra.
 
 Da una nuova directory di run che contenga `src/` e un `prepared/` valido:
 

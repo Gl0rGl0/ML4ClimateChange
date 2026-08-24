@@ -1,0 +1,110 @@
+{
+  "configuration_selection": "maximum validation PR-AUC per model",
+  "configuration_source": "repository_tuning_grid",
+  "experiment": "full_tuning",
+  "git_revision": "103fbaff849336420321ab306b3ce39adc79dcaa",
+  "models": {
+    "bilstm_attention": [
+      {
+        "dropout": 0.2,
+        "hidden_dim": 32,
+        "learning_rate": 0.003
+      },
+      {
+        "dropout": 0.2,
+        "hidden_dim": 64,
+        "learning_rate": 0.001
+      }
+    ],
+    "cnn": [
+      {
+        "dropout": 0.2,
+        "hidden_dim": 32,
+        "learning_rate": 0.003
+      },
+      {
+        "dropout": 0.2,
+        "hidden_dim": 64,
+        "learning_rate": 0.001
+      }
+    ],
+    "decision_tree": [
+      {
+        "max_depth": 5,
+        "min_samples_leaf": 1
+      },
+      {
+        "max_depth": 5,
+        "min_samples_leaf": 20
+      },
+      {
+        "max_depth": 10,
+        "min_samples_leaf": 1
+      },
+      {
+        "max_depth": 10,
+        "min_samples_leaf": 20
+      },
+      {
+        "max_depth": null,
+        "min_samples_leaf": 1
+      },
+      {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      }
+    ],
+    "logreg": [
+      {
+        "C": 0.3
+      },
+      {
+        "C": 1.0
+      },
+      {
+        "C": 3.0
+      }
+    ],
+    "lstm": [
+      {
+        "dropout": 0.1,
+        "hidden_dim": 32,
+        "learning_rate": 0.003,
+        "num_layers": 1
+      },
+      {
+        "dropout": 0.2,
+        "hidden_dim": 64,
+        "learning_rate": 0.001,
+        "num_layers": 2
+      }
+    ],
+    "random_forest": [
+      {
+        "max_depth": 10,
+        "min_samples_leaf": 1,
+        "n_estimators": 100
+      },
+      {
+        "max_depth": 10,
+        "min_samples_leaf": 20,
+        "n_estimators": 100
+      },
+      {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "n_estimators": 100
+      },
+      {
+        "max_depth": null,
+        "min_samples_leaf": 20,
+        "n_estimators": 100
+      }
+    ]
+  },
+  "seed": 42,
+  "test_role": "final metrics only; never used for selection",
+  "threshold_selection": "maximum F1 on validation per model",
+  "training_data_mode": "full",
+  "winner_selection": "maximum validation PR-AUC across models"
+}
