@@ -5,19 +5,28 @@ from types import SimpleNamespace
 
 import numpy as np
 
-HEATWAVE_CODE = Path(__file__).resolve().parents[1] / "code" / "heatwave"
-sys.path.insert(0, str(HEATWAVE_CODE))
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC_ROOT = REPO_ROOT / "src"
+for p in (REPO_ROOT, SRC_ROOT, SRC_ROOT / "data", SRC_ROOT / "evaluation", SRC_ROOT / "models"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
-from capitanata_models import metric_values, optimal_f1_threshold  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from run_capitanata_benchmark import (  # noqa: E402
-    TUNING_GRIDS,
-    create_model,
-    selected_configs,
-    training_data_mode,
-)
+try:
+    from src.models.capitanata_models import metric_values, optimal_f1_threshold  # noqa: E402
+    from src.evaluation.run_capitanata_benchmark import (  # noqa: E402
+        TUNING_GRIDS,
+        create_model,
+        selected_configs,
+        training_data_mode,
+    )
+except ModuleNotFoundError:
+    from capitanata_models import metric_values, optimal_f1_threshold  # noqa: E402
+    from run_capitanata_benchmark import (  # noqa: E402
+        TUNING_GRIDS,
+        create_model,
+        selected_configs,
+        training_data_mode,
+    )
 
 
 class CapitanataModelUtilitiesTest(unittest.TestCase):

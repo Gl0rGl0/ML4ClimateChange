@@ -55,17 +55,12 @@ di griglia **ERA5-Land 0.1°** (513 celle di terra sul box `[N 43, W 14, S 40, E
 
 | File / Cartella | Ruolo |
 |---|---|
-| [`map_visualization.html`](map_visualization.html) | **Mappa temporale interattiva avanzata**: visualizza la pressione $Z_{500}$ a scala europea ($0.25^\circ$) sovrapposta alle temperature e alle allerte canicola della Capitanata ($0.1^\circ$) con player temporale. |
-| [`train_capitanata_models.py`](train_capitanata_models.py) | **Script di addestramento comparativo completo**: addestra e valuta tutti e 5 i modelli del corso (`docs/`) + la rete PyTorch `LSTMClassifier`. |
-| [`honest_eval.py`](honest_eval.py) | Valutazione storica: ablation, CV spaziale, reliability e CI bootstrap. |
-| `code/heatwave/labels.py` | Variante CTX90pct train-only (climatologia per giorno dell'anno, run ≥ 3 gg). |
-| `code/heatwave/merge_capitanata.py` | Unisce i file CDS in un solo NetCDF + controlli di sanità. |
-| `code/heatwave/download_capitanata.py`, `download_z500.py` | Download ERA5-Land e z500 dal CDS (completati). |
-| `code/heatwave/*.sbatch` | Job SLURM per merge, valutazione ed addestramento modelli sul cluster (`eval_capitanata.sbatch`, `train_models_cluster.sbatch`). |
-| [`CLUSTER.md`](CLUSTER.md) | **Guida operativa cluster SLURM, accesso VPN/SSH, gestione GPU/CPU e allocazione risorse.** |
-| [`early_warning_model.py`](early_warning_model.py) | Definizione della rete `LSTMClassifier` in PyTorch. |
-| [`early_warning.ipynb`](early_warning.ipynb) | Notebook end-to-end (pipeline completa, EDA, allerta, mappe). |
-| [`REVIEW.md`](REVIEW.md) | Review onesta: ablation, confronto con i baseline e la letteratura. |
+| [`src/`](src/) | **Codice sorgente modulare**: `data/` (labeling e merge), `models/` (architetture PyTorch/sklearn), `training/` (script di addestramento), `evaluation/` (protocolli, metriche, benchmark) e `visualization/` (plot e mappe). |
+| [`scripts/`](scripts/) | **Script operativi**: `download/` (script CDS/OpenMeteo) e `slurm/` (job batch `.sbatch` e launcher `submit_*.sh`). |
+| [`notebooks/`](notebooks/) | Notebook di esperimenti ed early-warning ([`early_warning.ipynb`](notebooks/early_warning.ipynb)). |
+| [`docs/`](docs/) | Documentazione di progetto: [`runbooks/`](docs/runbooks/) (procedure e cluster), [`paper/`](docs/paper/) (relazione LaTeX e presentazione), [`tutorials/`](docs/tutorials/) (notebook didattici). |
+| [`results/`](results/) | Risultati sperimentali, metriche, snapshot di run canonici e figure ([`results/figures/`](results/figures/)). |
+| [`tests/`](tests/) | Test di unità e validazione del protocollo dati e modelli. |
 
 ---
 
@@ -129,29 +124,29 @@ Lo script addestra e confronta 6 modelli:
 
 ## Visualizzazione Interattiva
 
-L'interfaccia [`map_visualization.html`](map_visualization.html) offre una visualizzazione spazio-temporale completa:
+L'interfaccia [`src/visualization/map_visualization.html`](src/visualization/map_visualization.html) offre una visualizzazione spazio-temporale:
 - **Vista Sinottica Europea**: Mappa del geopotenziale $Z_{500}$ a $0.25^\circ$ per osservare l'Anticiclone Africano.
 - **Vista Localizzata Capitanata**: Griglia a $0.1^\circ$ con temperature $T_{max}$ e stato delle allerte canicola.
-- **Player Temporale**: Animazione giorno per giorno (es. estate 2022) con grafici e statistiche in tempo reale.
+- **Player Temporale**: Animazione giorno per giorno con grafici e statistiche.
 
-![Mappa Sinottica Europa Z500](images/early_warning/z500_europe_synoptic_map.png)
-![Trend 75 Anni Capitanata](images/early_warning/capitanata_75y_temp_trend.png)
+![Mappa Sinottica Europa Z500](results/figures/early_warning/z500_europe_synoptic_map.png)
+![Trend 75 Anni Capitanata](results/figures/early_warning/capitanata_75y_temp_trend.png)
 
 ---
 
 ## Come eseguire
 
 ```bash
-# 1) Attivazione ambiente e installazione dipendanze
+# 1) Attivazione ambiente e installazione dipendenze
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2) Mappa temporale web
-# Apri map_visualization.html nel browser per l'esplorazione interattiva
+# 2) Esecuzione test
+python -m unittest discover tests
 
-# 3) Addestramento e confronto dei 5 modelli (Locale o Cluster)
-python train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 15
+# 3) Addestramento e confronto modelli (Locale o Cluster)
+python src/training/train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 15
 
 # 4) Esecuzione Job SLURM su Cluster
-sbatch code/heatwave/train_models_cluster.sbatch
+sbatch scripts/slurm/train_models_cluster.sbatch
 ```

@@ -5,7 +5,7 @@
 .DS_Store
 # appunti personali, non fanno parte della consegna
 GUIDA_PERSONALE.md
-documentazione/note_lettura.*
+docs/paper/note_lettura.*
 __pycache__/
 .claude/
 
@@ -23,23 +23,32 @@ data/om_cache/
 
 results_local/*
 results_early_warning/*
+results/local/*
+results/early_warning/*
 # chiavi/segreti locali (mai versionati)
 .secrets/
 
 # build della relazione: si versiona soltanto il sorgente TeX
-documentazione/paper_heatwave_capitanata.aux
-documentazione/paper_heatwave_capitanata.log
-documentazione/paper_heatwave_capitanata.out
-documentazione/paper_heatwave_capitanata.pdf
-documentazione/presentazione_heatwave_capitanata.aux
-documentazione/presentazione_heatwave_capitanata.log
-documentazione/presentazione_heatwave_capitanata.out
-documentazione/presentazione_heatwave_capitanata.pdf
-documentazione/presentazione_heatwave_capitanata.nav
-documentazione/presentazione_heatwave_capitanata.snm
-documentazione/presentazione_heatwave_capitanata.synctex.gz
-documentazione/presentazione_heatwave_capitanata.toc
-documentazione/presentazione_heatwave_capitanata.vrb
+docs/paper/*.aux
+docs/paper/*.log
+docs/paper/*.out
+docs/paper/*.pdf
+docs/paper/*.nav
+docs/paper/*.snm
+docs/paper/*.synctex.gz
+docs/paper/*.toc
+docs/paper/*.vrb
+docs/paper/*.fls
+docs/paper/*.fdb_latexmk
+documentazione/*.aux
+documentazione/*.log
+documentazione/*.out
+documentazione/*.pdf
+documentazione/*.nav
+documentazione/*.snm
+documentazione/*.synctex.gz
+documentazione/*.toc
+documentazione/*.vrb
 documentazione/*.fls
 documentazione/*.fdb_latexmk
 

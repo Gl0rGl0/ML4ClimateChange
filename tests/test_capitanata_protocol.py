@@ -5,17 +5,30 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-HEATWAVE_CODE = Path(__file__).resolve().parents[1] / "code" / "heatwave"
-sys.path.insert(0, str(HEATWAVE_CODE))
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC_ROOT = REPO_ROOT / "src"
+for p in (REPO_ROOT, SRC_ROOT, SRC_ROOT / "data", SRC_ROOT / "evaluation", SRC_ROOT / "models"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
-from capitanata_protocol import (  # noqa: E402
-    FEATURE_NAMES,
-    FeatureStore,
-    HORIZON,
-    materialize_rows,
-    sample_stratified_row_ids,
-    target_indices_by_split,
-)
+try:
+    from src.evaluation.capitanata_protocol import (  # noqa: E402
+        FEATURE_NAMES,
+        FeatureStore,
+        HORIZON,
+        materialize_rows,
+        sample_stratified_row_ids,
+        target_indices_by_split,
+    )
+except ModuleNotFoundError:
+    from capitanata_protocol import (  # noqa: E402
+        FEATURE_NAMES,
+        FeatureStore,
+        HORIZON,
+        materialize_rows,
+        sample_stratified_row_ids,
+        target_indices_by_split,
+    )
 
 
 class CapitanataProtocolTest(unittest.TestCase):
