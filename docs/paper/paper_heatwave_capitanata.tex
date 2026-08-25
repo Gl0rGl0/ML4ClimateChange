@@ -85,14 +85,14 @@ Le serie di temperatura e geopotenziale sono giornaliere, ordinate e senza buchi
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.80\textwidth]{../images/early_warning/fig_dominio.png}
+\includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_dominio.png}
 \caption{Dominio di analisi. Le 513 celle terrestri evidenziate sono quelle effettivamente usate dal benchmark; il box è più ampio del distretto irriguo in senso stretto.}
 \label{fig:dominio}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.80\textwidth]{../images/early_warning/fig_trend_75y.png}
+\includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_trend_75y.png}
 \caption{Evoluzione della temperatura massima sul dominio nel periodo 1950--2024. Il cambiamento del clima rispetto al periodo di riferimento contribuisce allo shift di prevalenza osservato fra train e test.}
 \label{fig:trend}
 \end{figure}
@@ -201,9 +201,9 @@ Il forte aumento della prevalenza è uno shift temporale reale rispetto al perio
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.80\textwidth]{../images/early_warning/fig_shift_prevalenza.png}
-\caption{Prevalenza annuale del target. La climatologia e la soglia P90 sono stimate sul solo train 1950--2010.}
-\label{fig:shift}
+\includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_shift_prevalenza.png}
+\caption{Prevalenza annua della classe positiva per i due criteri di etichettatura (1950--2024). Le bande verticali indicano train, validation e test.}
+\label{fig:shift_prevalenza}
 \end{figure}
 
 \subsection{Tuning, soglie e accesso al test}
@@ -415,7 +415,7 @@ L'intero intervallo del BSS è negativo. Il reliability diagram in Figura \ref{f
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{../results/capitanata_full_tuning_20260824_103fbaf/full_tuning/winner_reliability.png}
+\includegraphics[width=0.62\textwidth]{../../results/capitanata_full_tuning_20260824_103fbaf/full_tuning/winner_reliability.png}
 \caption{Reliability diagram della 1D-CNN selezionata. Gli score sono utili per ordinare il rischio, ma non coincidono con frequenze osservate ben calibrate.}
 \label{fig:reliability}
 \end{figure}
