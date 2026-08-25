@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML4ClimateChange - Mappa Sinottica Europa & Capitanata</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(15, 23, 42, 0.88);
+            --panel-border: rgba(255, 255, 255, 0.12);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.3);
+            --alert-red: #ef4444;
+            --alert-orange: #f97316;
+            --alert-yellow: #eab308;
+            --alert-green: #10b981;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        #map {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+        }
+
+        /* Main Info Sidebar */
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 410px;
+            padding: 22px;
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+
+        .info-panel h1 {
+            margin: 0 0 6px 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .info-panel .subtitle {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        /* Live Stat Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-val {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-top: 3px;
+            color: var(--text-main);
+        }
+
+        .stat-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ML Performance Matrix Card */
+        .ml-matrix-card {
+            background: rgba(56, 189, 248, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .ml-matrix-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ml-matrix-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .ml-cell {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .ml-cell-val {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .ml-cell-lbl {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Controls Section */
+        .control-group {
+            margin-bottom: 14px;
+        }
+
+        .control-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: #0f172a;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        /* Timeline Player Widget */
+        .timeline-panel {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 720px;
+            max-width: 90vw;
+            padding: 16px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .current-date {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            background: var(--accent);
+            color: #0f172a;
+            transform: scale(1.05);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type=range] {
+            flex: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        /* Legend Panel */
+        .legend-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 16px;
+            width: 250px;
+        }
+
+        .legend-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .legend-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(to right, #3b82f6, #06b6d4, #eab308, #f97316, #ef4444, #7f1d1d);
+            margin-bottom: 6px;
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-top: 6px;
+            width: 100%;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .view-btn {
+            width: 100%;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 8px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.78rem;
+            margin-top: 8px;
+            transition: all 0.2s ease;
+        }
+        .view-btn:hover {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        /* Leaflet Overrides */
+        .leaflet-popup-content-wrapper {
+            background: var(--panel-bg) !important;
+            color: var(--text-main) !important;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px !important;
+            padding: 4px;
+        }
+        .leaflet-popup-tip {
+            background: var(--panel-bg) !important;
+        }
+        .popup-title {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 0.92rem;
+            margin-bottom: 6px;
+        }
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            margin: 3px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <!-- Main Sidebar -->
+    <div class="glass-panel info-panel">
+        <h1>Mappa Sinottica & Predittiva</h1>
+        <div class="subtitle">
+            <span class="badge">Z500 Europa (0.25°)</span>
+            <span class="badge" style="color: #f97316; border-color: rgba(249,115,22,0.3); background: rgba(249,115,22,0.15);">Capitanata (0.1°)</span>
+            <span class="badge" style="color: #a855f7; border-color: rgba(168,85,247,0.3); background: rgba(168,85,247,0.15);">PyTorch AI Model</span>
+        </div>
+
+        <!-- Live Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Temp Max Puglia</div>
+                <div class="stat-val" id="stat-max-temp" style="color: #ef4444;">-- °C</div>
+                <div class="stat-sub">Capitanata / Foggia</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Z500 Max Europa</div>
+                <div class="stat-val" id="stat-z500-max" style="color: #eab308;">-- gpm</div>
+                <div class="stat-sub">Cupola Anticiclonica</div>
+            </div>
+        </div>
+
+        <!-- Live ML Model Performance Card -->
+        <div class="ml-matrix-card" id="ml-matrix-box">
+            <div class="ml-matrix-title">
+                <span>🔮 Risultati Predizioni Modello AI (+3gg)</span>
+            </div>
+            <div class="ml-matrix-grid">
+                <div class="ml-cell">
+                    <div class="ml-cell-val" id="ml-stat-tp" style="color: #10b981;">--</div>
+                    <div class="ml-cell-lbl">Vero Positivo (TP)</div>
+                </div>
+                <div class="ml-cell">
+                    <div class="ml-cell-val" id="ml-stat-fp" style="color: #f97316;">--</div>
+                    <div class="ml-cell-lbl">Falso Positivo (FP)</div>
+                </div>
+                <div class="ml-cell">
+                    <div class="ml-cell-val" id="ml-stat-fn" style="color: #ef4444;">--</div>
+                    <div class="ml-cell-lbl">Falso Negativo (FN)</div>
+                </div>
+                <div class="ml-cell">
+                    <div class="ml-cell-val" id="ml-stat-prob" style="color: #38bdf8;">-- %</div>
+                    <div class="ml-cell-lbl">Prob. Rischio Media</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layer Mode Selector -->
+        <div class="control-group">
+            <span class="control-label">Seleziona Layer Mappa</span>
+            <div class="mode-buttons">
+                <button class="mode-btn active" onclick="setMode('combined')">🌐 Combinata</button>
+                <button class="mode-btn" onclick="setMode('model')">🔮 Predizioni Modello AI</button>
+                <button class="mode-btn" onclick="setMode('tmax')">🌡️ Temp Max Puglia</button>
+                <button class="mode-btn" onclick="setMode('z500')">🌀 Pressione Z500 Europa</button>
+            </div>
+        </div>
+
+        <!-- Camera Focus Buttons -->
+        <button class="view-btn" onclick="map.flyTo([43.5, 12.0], 5, {duration: 1.5})">🌍 Vista Sinottica Europa (Z500)</button>
+        <button class="view-btn" onclick="map.flyTo([41.5, 15.6], 9, {duration: 1.5})">🔍 Inquadra Capitanata / Puglia</button>
+
+        <!-- Event Presets -->
+        <div class="control-group" style="margin-top: 12px;">
+            <span class="control-label">Eventi Chiave Estate 2022</span>
+            <button class="preset-btn" onclick="jumpToDate('2022-07-25')">🔥 Picco Storico Mega-Canicola (25 Lug 2022)</button>
+            <button class="preset-btn" onclick="jumpToDate('2022-06-18')">☀️ Prima Ondata Precoce (18 Giu 2022)</button>
+            <button class="preset-btn" onclick="jumpToDate('2022-08-10')">🌡️ Caldo Persistente di Agosto (10 Ago 2022)</button>
+        </div>
+    </div>
+
+    <!-- Right Legend -->
+    <div class="glass-panel legend-panel">
+        <div class="legend-title" id="legend-title">Scala Pressione Z500 & Temp</div>
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-labels" id="legend-labels">
+            <span>Bassa Pres.</span>
+            <span>Media</span>
+            <span>Alta (Anticiclone)</span>
+        </div>
+    </div>
+
+    <!-- Timeline Slider Bar -->
+    <div class="glass-panel timeline-panel">
+        <div class="timeline-header">
+            <div class="current-date">
+                <span>📅</span>
+                <span id="date-display">2022-06-01</span>
+            </div>
+            <div class="player-controls">
+                <button class="btn-icon" onclick="stepTime(-1)">◀</button>
+                <button class="btn-icon" id="play-btn" onclick="togglePlay()">▶</button>
+                <button class="btn-icon" onclick="stepTime(1)">▶</button>
+            </div>
+        </div>
+        <div class="slider-container">
+            <input type="range" id="time-slider" min="0" max="91" value="0" oninput="onSliderChange(this.value)">
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Map Dataset JS -->
+    <script src="data/capitanata_map_data.js"></script>
+    <script>
+        let mapData = window.CAPITANATA_MAP_DATA || null;
+        let currentDateIdx = 0;
+        let currentMode = 'combined'; // 'combined', 'model', 'tmax', 'z500'
+        let isPlaying = false;
+        let playInterval = null;
+
+        const map = L.map('map', { zoomControl: false }).setView([43.5, 12.0], 5);
+
+        // Dark Basemap CARTO
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap &copy; CARTO'
+        }).addTo(map);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        let cellMarkers = [];
+        let z500Markers = [];
+
+        // Dynamic point radius formula based on Leaflet zoom level (fixes bulky dots on dezoom!)
+        function getDynamicRadius(baseRadius) {
+            const zoom = map.getZoom();
+            if (zoom <= 5) return Math.max(1.2, baseRadius * 0.25);
+            if (zoom <= 6) return Math.max(2.0, baseRadius * 0.4);
+            if (zoom <= 7) return Math.max(3.2, baseRadius * 0.6);
+            if (zoom <= 8) return Math.max(4.5, baseRadius * 0.8);
+            return baseRadius; // full size on zoom >= 9
+        }
+
+        // Z500 Pressure Color Scale (gpm: 5400 to 5950+)
+        function getZ500Color(z) {
+            return z > 5880 ? '#7f1d1d' :
+                   z > 5820 ? '#ef4444' :
+                   z > 5760 ? '#f97316' : 
+                   z > 5700 ? '#eab308' : 
+                   z > 5620 ? '#06b6d4' : 
+                   z > 5520 ? '#3b82f6' : '#1e3a8a';
+        }
+
+        // Tmax Color Scale (°C)
+        function getTmaxColor(t) {
+            return t > 40 ? '#991b1b' :
+                   t > 37 ? '#dc2626' :
+                   t > 34 ? '#ea580c' :
+                   t > 31 ? '#d97706' :
+                   t > 27 ? '#0284c7' : '#2563eb';
+        }
+
+        // Model Risk Probability Color Scale (0 to 1)
+        function getModelRiskColor(p) {
+            return p >= 0.65 ? '#ef4444' : // Rischio Critico / Allerta Rossa
+                   p >= 0.45 ? '#f97316' : // Rischio Alto / Allerta Arancione
+                   p >= 0.25 ? '#eab308' : // Rischio Moderato / Allerta Gialla
+                   '#10b981';             // Rischio Basso / Verde
+        }
+
+        function initData() {
+            if (!mapData) {
+                alert("Impossibile trovare window.CAPITANATA_MAP_DATA. Verificare data/capitanata_map_data.js.");
+                return;
+            }
+            document.getElementById('time-slider').max = mapData.dates.length - 1;
+            initZ500Grid();
+            initTempGrid();
+            
+            // Re-render markers on zoom change so point radii scale dynamically!
+            map.on('zoomend', updateVisualization);
+            
+            updateVisualization();
+        }
+
+        // 1. Initialize European Z500 Pressure Grid Markers
+        function initZ500Grid() {
+            if (!mapData.z500_cells) return;
+            mapData.z500_cells.forEach((cell) => {
+                const marker = L.rectangle([[cell.lat - 0.35, cell.lon - 0.35], [cell.lat + 0.35, cell.lon + 0.35]], {
+                    color: 'transparent',
+                    fillColor: '#eab308',
+                    fillOpacity: 0.45,
+                    weight: 0
+                });
+
+                marker.bindPopup(() => {
+                    const z = cell.z500[currentDateIdx];
+                    return `
+                        <div class="popup-title">Griglia Sinottica Europa Z500</div>
+                        <div class="popup-row"><span>Coordinate:</span> <strong>${cell.lat.toFixed(1)}°N, ${cell.lon.toFixed(1)}°E</strong></div>
+                        <div class="popup-row"><span>Altezza Geopotenziale:</span> <strong>${z} gpm</strong></div>
+                        <div class="popup-row"><span>Stato Atmosferico:</span> <span>${z > 5820 ? '🔥 Anticiclone Africano / Cupola Calda' : '🌤️ Flusso Normale'}</span></div>
+                    `;
+                });
+                marker.addTo(map);
+                z500Markers.push(marker);
+            });
+        }
+
+        // 2. Initialize Capitanata Temperature & Prediction Grid Markers
+        function initTempGrid() {
+            mapData.cells.forEach((cell) => {
+                const marker = L.circleMarker([cell.lat, cell.lon], {
+                    radius: 6,
+                    fillColor: '#38bdf8',
+                    color: '#ffffff',
+                    weight: 0.5,
+                    fillOpacity: 0.9
+                });
+
+                marker.bindPopup(() => getCellPopupContent(cell));
+                marker.addTo(map);
+                cellMarkers.push(marker);
+            });
+        }
+
+        function getCellPopupContent(cell) {
+            const tmax = cell.tmax[currentDateIdx];
+            const thr = cell.thr[currentDateIdx];
+            const hw = cell.hw[currentDateIdx];
+            const margin = (tmax - thr).toFixed(1);
+            const dateStr = mapData.dates[currentDateIdx];
+
+            let predInfo = "";
+            if (mapData.model_predictions && mapData.model_predictions[dateStr]) {
+                const predObj = mapData.model_predictions[dateStr].cells.find(c => c.lat === cell.lat && c.lon === cell.lon);
+                if (predObj) {
+                    const pPct = (predObj.prob * 100).toFixed(1);
+                    const alertLabels = ["🟢 VERDE", "🟡 GIALLA", "🟠 ARANCIONE", "🔴 ROSSA"];
+                    const alertColors = ["#10b981", "#eab308", "#f97316", "#ef4444"];
+                    
+                    const isPredHw = predObj.prob >= 0.30;
+                    const isActualHw = predObj.target_in_3d === 1;
+                    let outcomeStr = isPredHw && isActualHw ? "✅ Vero Positivo (TP)" :
+                                     isPredHw && !isActualHw ? "⚠️ Falso Positivo (FP)" :
+                                     !isPredHw && isActualHw ? "❌ Falso Negativo (FN)" : "✅ Vero Negativo (TN)";
+
+                    predInfo = `
+                        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.15);">
+                            <div class="popup-title" style="color: #a855f7; font-size: 0.85rem;">🔮 Previsione AI (per +3 giorni):</div>
+                            <div class="popup-row"><span>Probabilità Rischio:</span> <strong style="color: ${alertColors[predObj.alert]}">${pPct}%</strong></div>
+                            <div class="popup-row"><span>Livello Allerta AI:</span> <strong style="color: ${alertColors[predObj.alert]}">${alertLabels[predObj.alert]}</strong></div>
+                            <div class="popup-row"><span>Esito a +3 giorni:</span> <span>${outcomeStr}</span></div>
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                <div class="popup-title">Cella Capitanata (${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E)</div>
+                <div class="popup-row"><span>Temperatura Max:</span> <strong>${tmax} °C</strong></div>
+                <div class="popup-row"><span>Soglia P90 (Train):</span> <span>${thr} °C</span></div>
+                <div class="popup-row"><span>Heat Margin:</span> <span>${margin > 0 ? '+' + margin : margin} °C</span></div>
+                <div class="popup-row" style="margin-top: 4px;">
+                    <span>Stato Attuale:</span> <strong style="color: ${hw === 1 ? '#ef4444' : '#10b981'};">${hw === 1 ? '🔥 CANICOLA ATTIVA' : '✅ Normale'}</strong>
+                </div>
+                ${predInfo}
+            `;
+        }
+
+        function updateVisualization() {
+            if (!mapData) return;
+
+            const dateStr = mapData.dates[currentDateIdx];
+            document.getElementById('date-display').innerText = dateStr;
+            document.getElementById('time-slider').value = currentDateIdx;
+
+            // 1. Update European Z500 Pressure Grid
+            let maxZ = -999;
+            if (mapData.z500_cells) {
+                mapData.z500_cells.forEach((cell, idx) => {
+                    const z = cell.z500[currentDateIdx];
+                    if (z > maxZ) maxZ = z;
+
+                    if (currentMode === 'z500' || currentMode === 'combined') {
+                        z500Markers[idx].setStyle({
+                            fillColor: getZ500Color(z),
+                            fillOpacity: currentMode === 'combined' ? 0.35 : 0.65
+                        });
+                    } else {
+                        z500Markers[idx].setStyle({ fillOpacity: 0 });
+                    }
+                });
+            }
+
+            // 2. Update Capitanata Temperature & Prediction Grid
+            let totalT = 0;
+            let maxT = -999;
+            const nCells = mapData.cells.length;
+
+            let tpCount = 0, fpCount = 0, fnCount = 0, tnCount = 0;
+            let sumProb = 0;
+
+            const predData = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
+
+            mapData.cells.forEach((cell, idx) => {
+                const tmax = cell.tmax[currentDateIdx];
+                const hw = cell.hw[currentDateIdx];
+
+                totalT += tmax;
+                if (tmax > maxT) maxT = tmax;
+
+                let color = '#38bdf8';
+                let baseRadius = 6;
+                let opacity = 0.9;
+
+                if (currentMode === 'tmax' || currentMode === 'combined') {
+                    color = getTmaxColor(tmax);
+                } else if (currentMode === 'model' && predData) {
+                    const pObj = predData.cells[idx];
+                    if (pObj) {
+                        const prob = pObj.prob;
+                        color = getModelRiskColor(prob);
+                        sumProb += prob;
+
+                        const isPredHw = prob >= 0.30;
+                        const isActualHw = pObj.target_in_3d === 1;
+
+                        if (isPredHw && isActualHw) tpCount++;
+                        else if (isPredHw && !isActualHw) fpCount++;
+                        else if (!isPredHw && isActualHw) fnCount++;
+                        else tnCount++;
+                    }
+                } else if (currentMode === 'z500') {
+                    opacity = 0; // hide temp grid in pure z500 mode
+                }
+
+                // Dynamic radius scaling (shrinks points on dezoom!)
+                const dynRadius = getDynamicRadius(baseRadius);
+
+                cellMarkers[idx].setStyle({
+                    fillColor: color,
+                    radius: dynRadius,
+                    weight: map.getZoom() <= 6 ? 0 : 0.5,
+                    fillOpacity: opacity
+                });
+            });
+
+            // Update Stats Panel
+            document.getElementById('stat-max-temp').innerText = maxT.toFixed(1) + ' °C';
+            document.getElementById('stat-z500-max').innerText = maxZ + ' gpm';
+
+            // Update ML Performance Card
+            if (predData) {
+                document.getElementById('ml-stat-tp').innerText = tpCount;
+                document.getElementById('ml-stat-fp').innerText = fpCount;
+                document.getElementById('ml-stat-fn').innerText = fnCount;
+                document.getElementById('ml-stat-prob').innerText = ((sumProb / nCells) * 100).toFixed(1) + ' %';
+            }
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const legTitle = document.getElementById('legend-title');
+            const legLabels = document.getElementById('legend-labels');
+            const legBar = document.getElementById('legend-bar');
+
+            if (mode === 'z500') {
+                legTitle.innerText = "Altezza Geopotenziale Z500 (gpm)";
+                legBar.style.background = "linear-gradient(to right, #1e3a8a, #3b82f6, #06b6d4, #eab308, #ef4444, #7f1d1d)";
+                legLabels.innerHTML = "<span>5400 gpm</span><span>5700 gpm</span><span>> 5880 (Anticiclone)</span>";
+            } else if (mode === 'tmax') {
+                legTitle.innerText = "Scala Temperature Puglia (°C)";
+                legBar.style.background = "linear-gradient(to right, #2563eb, #0284c7, #d97706, #ea580c, #dc2626, #991b1b)";
+                legLabels.innerHTML = "<span>< 25°C</span><span>31°C</span><span>37°C</span><span>> 40°C</span>";
+            } else if (mode === 'model') {
+                legTitle.innerText = "Rischio Canicola Predetto AI (+3gg)";
+                legBar.style.background = "linear-gradient(to right, #10b981, #eab308, #f97316, #ef4444)";
+                legLabels.innerHTML = "<span>Verde (<25%)</span><span>Giallo</span><span>Arancione</span><span>Rosso (>=65%)</span>";
+            } else if (mode === 'combined') {
+                legTitle.innerText = "Z500 Europa & Temp Puglia";
+                legBar.style.background = "linear-gradient(to right, #1e3a8a, #eab308, #ef4444, #7f1d1d)";
+                legLabels.innerHTML = "<span>Bassa Pres.</span><span>Anticiclone</span><span>Picco Caldo</span>";
+            }
+
+            updateVisualization();
+        }
+
+        function onSliderChange(val) {
+            currentDateIdx = parseInt(val);
+            updateVisualization();
+        }
+
+        function stepTime(delta) {
+            if (!mapData) return;
+            currentDateIdx = (currentDateIdx + delta + mapData.dates.length) % mapData.dates.length;
+            updateVisualization();
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            const playBtn = document.getElementById('play-btn');
+            if (isPlaying) {
+                playBtn.innerText = '⏸';
+                playInterval = setInterval(() => {
+                    stepTime(1);
+                }, 400);
+            } else {
+                playBtn.innerText = '▶';
+                clearInterval(playInterval);
+            }
+        }
+
+        function jumpToDate(dateStr) {
+            if (!mapData) return;
+            const idx = mapData.dates.indexOf(dateStr);
+            if (idx !== -1) {
+                currentDateIdx = idx;
+                updateVisualization();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initData);
+        } else {
+            initData();
+        }
+    </script>
+</body>
+</html>
