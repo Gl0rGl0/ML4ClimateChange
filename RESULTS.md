@@ -56,26 +56,38 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 
 ---
 
+## 🌐 Visualizzazione Spazio-Temporale Interattiva
+
+L'interfaccia [`src/visualization/map_visualization.html`](src/visualization/map_visualization.html) permette di esplorare visivamente le predizioni ed i dati atmosferici:
+- **Griglia Sinottica Europea ($0.25^\circ$, 1.364 punti)**: Mappa di pressione geopotenziale $Z_{500}$ su tutta Europa per visualizzare la cupola anticiclonica.
+- **Griglia Capitanata ($0.1^\circ$, 513 punti)**: Temperature al suolo $T_{max}$, soglie $P90$ e stato delle allerte canicola (Verde/Giallo/Arancione/Rosso).
+- **Player Temporale**: Animazione giorno per giorno (es. estate 2022) con grafici e statistiche in tempo reale.
+
+![Mappa Sinottica Europa Z500](results/figures/early_warning/z500_europe_synoptic_map.png)
+![Trend 75 Anni Capitanata](results/figures/early_warning/capitanata_75y_temp_trend.png)
+
+---
+
 ## 🛠️ Come Riprodurre i Risultati
 
 ### Esecuzione Locale / Cluster
 ```bash
 # 1) Benchmark V1 (5 Modelli base)
-python train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
+python src/training/train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
 
 # 2) Benchmark V2 (Feature Slopes, ResNet1D + Attention, BiLSTM, Threshold Tuning)
-python train_capitanata_models_v2.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
+python src/training/train_capitanata_models_v2.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
 
 # 3) Esecuzione sbatch su Cluster SLURM (CPU od NVIDIA Tesla T4 GPU)
-sbatch code/heatwave/train_models_cluster.sbatch
-sbatch code/heatwave/train_models_cluster_gpu.sbatch
+sbatch scripts/slurm/train_models_cluster.sbatch
+sbatch scripts/slurm/train_models_cluster_gpu.sbatch
 ```
 
 ---
 
 ## 🚀 Version 2 (V2): Benchmark Avanzato (ResNet1D + Attention, BiLSTM & Threshold Tuning)
 
-In Version 2 (`train_capitanata_models_v2.py`), sono state introdotte tre grandi innovazioni:
+In Version 2 (`src/training/train_capitanata_models_v2.py`), sono state introdotte tre grandi innovazioni:
 1. **Feature Slopes ($\Delta T / \Delta t$ e $\Delta Z_{500} / \Delta t$)**: Tassi di variazione termica e di accelerazione del geopotenziale.
 2. **Architetture Deep Learning V2**: `PyTorch ResNet1D + Self-Attention` e `PyTorch BiLSTM + Attention`.
 3. **Optimizzazione della Soglia Decisionale ($Th_{opt}$)**: Ricerca automatica della soglia che massimizza il punteggio F1 per problemi sbilanciati.

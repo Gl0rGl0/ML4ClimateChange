@@ -3,239 +3,523 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ML4ClimateChange - Mappa Sinottica Europa & Capitanata</title>
+    <title>ML4ClimateChange — Dashboard Interattiva di Validazione & Early-Warning</title>
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --panel-bg: rgba(15, 23, 42, 0.88);
-            --panel-border: rgba(255, 255, 255, 0.12);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-glow: rgba(56, 189, 248, 0.3);
-            --alert-red: #ef4444;
-            --alert-orange: #f97316;
-            --alert-yellow: #eab308;
-            --alert-green: #10b981;
+            --bg-base: #090d16;
+            --bg-panel: rgba(15, 23, 42, 0.90);
+            --bg-panel-sub: rgba(30, 41, 59, 0.70);
+            --border-subtle: rgba(255, 255, 255, 0.10);
+            --border-focus: rgba(56, 189, 248, 0.40);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #818cf8;
+            --tp-color: #10b981;   /* Vero Positivo (Verde) */
+            --fp-color: #f97316;   /* Falso Positivo (Arancione) */
+            --fn-color: #ef4444;   /* Falso Negativo (Rosso) */
+            --tn-color: #3b82f6;   /* Vero Negativo (Blu/Neutro) */
+            --glow-cyan: 0 0 20px rgba(56, 189, 248, 0.25);
+            --shadow-panel: 0 20px 45px rgba(0, 0, 0, 0.55);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            overflow: hidden;
-        }
-
-        #map {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
             width: 100vw;
             height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top Header Bar */
+        .top-navbar {
             position: absolute;
             top: 0;
             left: 0;
-            z-index: 1;
-        }
-
-        /* Glassmorphism Panels */
-        .glass-panel {
-            background: var(--panel-bg);
+            right: 0;
+            height: 58px;
+            background: rgba(9, 13, 22, 0.85);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--panel-border);
-            border-radius: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
             z-index: 1000;
         }
 
-        /* Main Info Sidebar */
-        .info-panel {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            width: 410px;
-            padding: 22px;
-            max-height: calc(100vh - 180px);
-            overflow-y: auto;
-        }
-
-        .info-panel h1 {
-            margin: 0 0 6px 0;
-            font-size: 1.35rem;
+        .brand-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.15rem;
             font-weight: 700;
+            letter-spacing: -0.2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
             background: linear-gradient(135deg, #38bdf8, #818cf8);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
-        .info-panel .subtitle {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin-bottom: 16px;
-            font-weight: 400;
+        .top-badges {
             display: flex;
             align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .badge {
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--accent);
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-size: 0.73rem;
-            font-weight: 600;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-        }
-
-        /* Live Stat Cards */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-bottom: 16px;
         }
 
-        .stat-card {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 12px;
-            padding: 12px;
-            transition: all 0.3s ease;
-        }
-
-        .stat-card:hover {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: var(--accent);
-        }
-
-        .stat-label {
+        .badge-pill {
             font-size: 0.72rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
         }
 
-        .stat-val {
-            font-size: 1.25rem;
+        .badge-pill.active-split {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: var(--accent-cyan);
+        }
+
+        /* Map Workspace Container */
+        #map-container {
+            width: 100vw;
+            height: calc(100vh - 58px);
+            position: absolute;
+            top: 58px;
+            left: 0;
+            z-index: 1;
+            display: flex;
+        }
+
+        .map-pane {
+            flex: 1;
+            height: 100%;
+            position: relative;
+        }
+
+        #pane-left {
+            width: 100%;
+            height: 100%;
+        }
+
+        #pane-right {
+            display: none;
+            border-left: 2px solid var(--border-subtle);
+        }
+
+        #map-left, #map-right {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-title-tag {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
             font-weight: 700;
-            margin-top: 3px;
-            color: var(--text-main);
+            color: var(--text-primary);
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
         }
 
-        .stat-sub {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            margin-top: 2px;
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            box-shadow: var(--shadow-panel);
+            z-index: 1000;
+            color: var(--text-primary);
         }
 
-        /* ML Performance Matrix Card */
-        .ml-matrix-card {
-            background: rgba(56, 189, 248, 0.06);
-            border: 1px solid rgba(56, 189, 248, 0.2);
-            border-radius: 12px;
-            padding: 12px;
-            margin-bottom: 16px;
+        /* Left Control & Validation Sidebar */
+        .sidebar-panel {
+            position: absolute;
+            top: 72px;
+            left: 18px;
+            width: 390px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+            padding: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-subtle) transparent;
         }
 
-        .ml-matrix-title {
-            font-size: 0.78rem;
+        .sidebar-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+        .sidebar-panel::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 4px;
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.76rem;
             font-weight: 700;
-            color: var(--accent);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
             margin-bottom: 8px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            justify-content: space-between;
         }
 
-        .ml-matrix-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .ml-cell {
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-            padding: 8px;
-            text-align: center;
-        }
-
-        .ml-cell-val {
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-
-        .ml-cell-lbl {
-            font-size: 0.68rem;
-            color: var(--text-muted);
-            margin-top: 2px;
-        }
-
-        /* Controls Section */
-        .control-group {
-            margin-bottom: 14px;
-        }
-
-        .control-label {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-            display: block;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .mode-buttons {
+        /* Mode Selector Grid */
+        .mode-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 6px;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.35);
             padding: 6px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 14px;
         }
 
         .mode-btn {
             background: transparent;
             border: none;
-            color: var(--text-muted);
+            color: var(--text-secondary);
             padding: 8px 6px;
             border-radius: 8px;
             cursor: pointer;
             font-family: inherit;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             font-weight: 600;
-            transition: all 0.2s ease;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .mode-btn.span-2 {
+            grid-column: span 2;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
         }
 
         .mode-btn.active {
-            background: var(--accent);
-            color: #0f172a;
-            box-shadow: 0 0 15px var(--accent-glow);
+            background: var(--accent-cyan);
+            color: #090d16;
+            font-weight: 700;
+            box-shadow: var(--glow-cyan);
         }
 
-        /* Timeline Player Widget */
-        .timeline-panel {
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 720px;
-            max-width: 90vw;
-            padding: 16px 24px;
+        /* Model Selector Dropdown & Threshold Slider */
+        .control-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .select-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 7px 10px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .select-input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .threshold-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .threshold-val {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            font-size: 0.88rem;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 6px;
+        }
+
+        /* Diagnostic Confusion Matrix Card */
+        .diag-matrix-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .diag-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .diag-cell {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .diag-cell:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .diag-cell.active-filter {
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        .diag-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .diag-lbl {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .metrics-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        .metrics-row strong {
+            color: var(--text-primary);
+        }
+
+        /* Preset Events Section */
+        .preset-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 6px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .preset-btn:hover {
+            background: rgba(56, 189, 248, 0.08);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .preset-sub {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* Camera Preset Quick Buttons */
+        .cam-btn-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .cam-btn {
+            flex: 1;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: var(--accent-cyan);
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.70rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cam-btn:hover {
+            background: var(--accent-cyan);
+            color: #090d16;
+        }
+
+        /* Right Cell Inspector & Sparkline Panel */
+        .inspector-panel {
+            position: absolute;
+            top: 72px;
+            right: 18px;
+            width: 320px;
+            padding: 16px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .inspector-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            margin: 5px 0;
+            padding: 3px 0;
+        }
+
+        .stat-row span {
+            color: var(--text-secondary);
+        }
+
+        .stat-row strong {
+            font-weight: 600;
+        }
+
+        .sparkline-box {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .sparkline-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        /* Dynamic Legend Bar */
+        .legend-panel {
+            position: absolute;
+            bottom: 110px;
+            right: 18px;
+            padding: 12px 16px;
+            width: 280px;
+        }
+
+        .legend-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .legend-bar {
+            height: 10px;
+            border-radius: 5px;
+            margin-bottom: 4px;
+        }
+
+        .legend-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* Bottom Timeline Player Bar */
+        .timeline-dock {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 780px;
+            max-width: calc(100vw - 40px);
+            padding: 14px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
         }
 
         .timeline-header {
@@ -244,255 +528,347 @@
             align-items: center;
         }
 
-        .current-date {
-            font-size: 1.1rem;
+        .date-display-box {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .date-text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--accent-cyan);
+        }
+
+        .date-split-tag {
+            font-size: 0.68rem;
             font-weight: 700;
-            color: var(--accent);
-            letter-spacing: 1px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .date-split-tag.train { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+        .date-split-tag.val { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+        .date-split-tag.test { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+
+        .player-controls {
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
-        .player-controls {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn-icon {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: var(--text-main);
-            width: 36px;
-            height: 36px;
+        .btn-ctrl {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            font-size: 1rem;
-            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        .btn-icon:hover {
-            background: var(--accent);
-            color: #0f172a;
-            transform: scale(1.05);
+        .btn-ctrl:hover {
+            background: var(--accent-cyan);
+            color: #090d16;
+            transform: scale(1.08);
         }
 
-        .slider-container {
+        .speed-select {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.70rem;
+            padding: 4px 6px;
+            border-radius: 6px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .timeline-slider-row {
             display: flex;
             align-items: center;
             gap: 12px;
+            position: relative;
         }
 
-        input[type=range] {
-            flex: 1;
-            accent-color: var(--accent);
-            cursor: pointer;
+        /* Mini Timeline Heatwave Activity Track */
+        .timeline-track-canvas {
+            width: 100%;
             height: 6px;
-            background: rgba(255, 255, 255, 0.1);
             border-radius: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            margin-top: -4px;
         }
 
-        /* Legend Panel */
-        .legend-panel {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            padding: 16px;
-            width: 250px;
-        }
-
-        .legend-title {
-            font-size: 0.78rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            margin-bottom: 10px;
-            letter-spacing: 0.5px;
-        }
-
-        .legend-bar {
-            height: 12px;
-            border-radius: 6px;
-            background: linear-gradient(to right, #3b82f6, #06b6d4, #eab308, #f97316, #ef4444, #7f1d1d);
-            margin-bottom: 6px;
-        }
-
-        .legend-labels {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.72rem;
-            color: var(--text-muted);
-        }
-
-        .preset-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-main);
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            cursor: pointer;
-            margin-top: 6px;
-            width: 100%;
-            text-align: left;
-            transition: all 0.2s ease;
-        }
-
-        .preset-btn:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        .view-btn {
-            width: 100%;
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid var(--accent);
-            color: var(--accent);
-            padding: 8px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.78rem;
-            margin-top: 8px;
-            transition: all 0.2s ease;
-        }
-        .view-btn:hover {
-            background: var(--accent);
-            color: #0f172a;
-        }
-
-        /* Leaflet Overrides */
+        /* Leaflet Marker Styling */
         .leaflet-popup-content-wrapper {
-            background: var(--panel-bg) !important;
-            color: var(--text-main) !important;
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--panel-border);
+            background: var(--bg-panel) !important;
+            color: var(--text-primary) !important;
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px !important;
             padding: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
         .leaflet-popup-tip {
-            background: var(--panel-bg) !important;
+            background: var(--bg-panel) !important;
         }
-        .popup-title {
+
+        /* Help Modal & Overlay */
+        .modal-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .modal-content {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 520px;
+            width: 90vw;
+            box-shadow: var(--shadow-panel);
+        }
+        .modal-content h3 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--accent-cyan);
+            margin-bottom: 12px;
+        }
+        .modal-content p, .modal-content li {
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .modal-close-btn {
+            background: var(--accent-cyan);
+            color: #090d16;
             font-weight: 700;
-            color: var(--accent);
-            font-size: 0.92rem;
-            margin-bottom: 6px;
-        }
-        .popup-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.78rem;
-            margin: 3px 0;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 14px;
+            width: 100%;
         }
     </style>
 </head>
 <body>
 
-    <div id="map"></div>
-
-    <!-- Main Sidebar -->
-    <div class="glass-panel info-panel">
-        <h1>Mappa Sinottica & Predittiva</h1>
-        <div class="subtitle">
-            <span class="badge">Z500 Europa (0.25°)</span>
-            <span class="badge" style="color: #f97316; border-color: rgba(249,115,22,0.3); background: rgba(249,115,22,0.15);">Capitanata (0.1°)</span>
-            <span class="badge" style="color: #a855f7; border-color: rgba(168,85,247,0.3); background: rgba(168,85,247,0.15);">PyTorch AI Model</span>
+    <!-- Top Navigation -->
+    <header class="top-navbar">
+        <div class="brand-title">
+            <span>🌍 ML4ClimateChange</span>
+            <span style="font-size: 0.80rem; font-weight: 500; color: var(--text-secondary); -webkit-text-fill-color: initial;">Validazione Spazio-Temporale Early-Warning (+3gg)</span>
         </div>
-
-        <!-- Live Stats -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-label">Temp Max Puglia</div>
-                <div class="stat-val" id="stat-max-temp" style="color: #ef4444;">-- °C</div>
-                <div class="stat-sub">Capitanata / Foggia</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Z500 Max Europa</div>
-                <div class="stat-val" id="stat-z500-max" style="color: #eab308;">-- gpm</div>
-                <div class="stat-sub">Cupola Anticiclonica</div>
-            </div>
+        <div class="top-badges">
+            <div class="badge-pill active-split" id="badge-split-mode">Split: Validation / Test (2018-2024)</div>
+            <button class="badge-pill" style="cursor: pointer;" onclick="openHelpModal()">❓ Guida Metriche</button>
         </div>
+    </header>
 
-        <!-- Live ML Model Performance Card -->
-        <div class="ml-matrix-card" id="ml-matrix-box">
-            <div class="ml-matrix-title">
-                <span>🔮 Risultati Predizioni Modello AI (+3gg)</span>
-            </div>
-            <div class="ml-matrix-grid">
-                <div class="ml-cell">
-                    <div class="ml-cell-val" id="ml-stat-tp" style="color: #10b981;">--</div>
-                    <div class="ml-cell-lbl">Vero Positivo (TP)</div>
-                </div>
-                <div class="ml-cell">
-                    <div class="ml-cell-val" id="ml-stat-fp" style="color: #f97316;">--</div>
-                    <div class="ml-cell-lbl">Falso Positivo (FP)</div>
-                </div>
-                <div class="ml-cell">
-                    <div class="ml-cell-val" id="ml-stat-fn" style="color: #ef4444;">--</div>
-                    <div class="ml-cell-lbl">Falso Negativo (FN)</div>
-                </div>
-                <div class="ml-cell">
-                    <div class="ml-cell-val" id="ml-stat-prob" style="color: #38bdf8;">-- %</div>
-                    <div class="ml-cell-lbl">Prob. Rischio Media</div>
-                </div>
-            </div>
+    <!-- Map Workspace (Single Map or Dual Map) -->
+    <div id="map-container">
+        <div class="map-pane" id="pane-left">
+            <div class="map-title-tag" id="tag-left">🔮 Previsione (t+3)</div>
+            <div id="map-left"></div>
         </div>
-
-        <!-- Layer Mode Selector -->
-        <div class="control-group">
-            <span class="control-label">Seleziona Layer Mappa</span>
-            <div class="mode-buttons">
-                <button class="mode-btn active" onclick="setMode('combined')">🌐 Combinata</button>
-                <button class="mode-btn" onclick="setMode('model')">🔮 Predizioni Modello AI</button>
-                <button class="mode-btn" onclick="setMode('tmax')">🌡️ Temp Max Puglia</button>
-                <button class="mode-btn" onclick="setMode('z500')">🌀 Pressione Z500 Europa</button>
-            </div>
-        </div>
-
-        <!-- Camera Focus Buttons -->
-        <button class="view-btn" onclick="map.flyTo([43.5, 12.0], 5, {duration: 1.5})">🌍 Vista Sinottica Europa (Z500)</button>
-        <button class="view-btn" onclick="map.flyTo([41.5, 15.6], 9, {duration: 1.5})">🔍 Inquadra Capitanata / Puglia</button>
-
-        <!-- Event Presets -->
-        <div class="control-group" style="margin-top: 12px;">
-            <span class="control-label">Eventi Chiave Estate 2022</span>
-            <button class="preset-btn" onclick="jumpToDate('2022-07-25')">🔥 Picco Storico Mega-Canicola (25 Lug 2022)</button>
-            <button class="preset-btn" onclick="jumpToDate('2022-06-18')">☀️ Prima Ondata Precoce (18 Giu 2022)</button>
-            <button class="preset-btn" onclick="jumpToDate('2022-08-10')">🌡️ Caldo Persistente di Agosto (10 Ago 2022)</button>
+        <div class="map-pane" id="pane-right">
+            <div class="map-title-tag" id="tag-right">🎯 Realtà (t+3)</div>
+            <div id="map-right"></div>
         </div>
     </div>
 
-    <!-- Right Legend -->
-    <div class="glass-panel legend-panel">
-        <div class="legend-title" id="legend-title">Scala Pressione Z500 & Temp</div>
-        <div class="legend-bar" id="legend-bar"></div>
-        <div class="legend-labels" id="legend-labels">
-            <span>Bassa Pres.</span>
-            <span>Media</span>
-            <span>Alta (Anticiclone)</span>
+    <!-- Left Sidebar: Controls & Live Validation Matrix -->
+    <div class="glass-panel sidebar-panel">
+        <div class="section-title">
+            <span>Modalità Mappa</span>
+        </div>
+        <div class="mode-grid">
+            <button class="mode-btn active" id="btn-mode-diagnostic" onclick="setAppMode('diagnostic')">
+                <span>🎯 Validazione TP/FP</span>
+            </button>
+            <button class="mode-btn" id="btn-mode-dual" onclick="setAppMode('dual')">
+                <span>👥 Dual Map (Split)</span>
+            </button>
+            <button class="mode-btn" id="btn-mode-tmax" onclick="setAppMode('tmax')">
+                <span>🌡️ Tmax (°C)</span>
+            </button>
+            <button class="mode-btn" id="btn-mode-z500" onclick="setAppMode('z500')">
+                <span>🌀 Sinottica Z500</span>
+            </button>
+            <button class="mode-btn span-2" id="btn-mode-margin" onclick="setAppMode('margin')">
+                <span>📈 Heat Margin (Delta P90)</span>
+            </button>
+        </div>
+
+        <!-- Model Selection & Decision Threshold -->
+        <div class="control-box">
+            <div class="section-title">
+                <span>Modello di Machine Learning</span>
+            </div>
+            <select class="select-input" id="model-select" onchange="onModelChange(this.value)">
+                <option value="op_model" selected>Calibrated Random Forest (Operativo)</option>
+                <option value="lstm">LSTM Deep Learning (Sequenziale)</option>
+                <option value="rf">Random Forest Standard</option>
+                <option value="svm">Support Vector Machine (SVM)</option>
+                <option value="logreg">Logistic Regression (Baseline)</option>
+            </select>
+
+            <div class="threshold-row">
+                <span>Soglia Decisionale (&tau;):</span>
+                <span class="threshold-val" id="threshold-display">0.30</span>
+            </div>
+            <input type="range" id="threshold-slider" min="0.10" max="0.80" step="0.05" value="0.30" oninput="onThresholdChange(this.value)">
+        </div>
+
+        <!-- Live Spatial Confusion Matrix Card -->
+        <div class="diag-matrix-card">
+            <div class="section-title">
+                <span>Matrice di Validazione (Giorno Corrente)</span>
+                <span id="active-filter-badge" style="font-size: 0.65rem; color: var(--accent-cyan); display: none;">Filtro attivo</span>
+            </div>
+            <div class="diag-grid">
+                <div class="diag-cell" id="cell-tp" onclick="toggleCellFilter('TP')">
+                    <div class="diag-val" style="color: var(--tp-color);" id="val-tp">--</div>
+                    <div class="diag-lbl">Vero Positivo (TP)</div>
+                </div>
+                <div class="diag-cell" id="cell-fp" onclick="toggleCellFilter('FP')">
+                    <div class="diag-val" style="color: var(--fp-color);" id="val-fp">--</div>
+                    <div class="diag-lbl">Falso Positivo (FP)</div>
+                </div>
+                <div class="diag-cell" id="cell-fn" onclick="toggleCellFilter('FN')">
+                    <div class="diag-val" style="color: var(--fn-color);" id="val-fn">--</div>
+                    <div class="diag-lbl">Falso Negativo (FN)</div>
+                </div>
+                <div class="diag-cell" id="cell-tn" onclick="toggleCellFilter('TN')">
+                    <div class="diag-val" style="color: var(--tn-color);" id="val-tn">--</div>
+                    <div class="diag-lbl">Vero Negativo (TN)</div>
+                </div>
+            </div>
+            <div class="metrics-row">
+                <div>Precision: <strong id="val-precision">-- %</strong></div>
+                <div>Recall: <strong id="val-recall">-- %</strong></div>
+                <div>F1-Score: <strong id="val-f1">--</strong></div>
+            </div>
+        </div>
+
+        <!-- Preset Events & Navigation -->
+        <div class="section-title">
+            <span>Casi di Studio & Picchi Canicola</span>
+        </div>
+        <div class="preset-list" id="preset-container">
+            <!-- Populated dynamically from dataset -->
+        </div>
+
+        <div class="cam-btn-group">
+            <button class="cam-btn" onclick="focusRegion('capitanata')">🔍 Zoom Capitanata</button>
+            <button class="cam-btn" onclick="focusRegion('europe')">🌍 Sinottica Europa</button>
         </div>
     </div>
 
-    <!-- Timeline Slider Bar -->
-    <div class="glass-panel timeline-panel">
+    <!-- Right Cell Inspector Panel -->
+    <div class="glass-panel inspector-panel" id="inspector-box">
+        <div class="inspector-title">
+            <span id="insp-name">📍 Foggia Centro</span>
+            <span id="insp-coord" style="font-size: 0.75rem; color: var(--text-secondary);">41.50°N, 15.55°E</span>
+        </div>
+        <div class="stat-row">
+            <span>Tmax Giorno Corrente:</span>
+            <strong id="insp-tmax" style="color: #f87171;">-- °C</strong>
+        </div>
+        <div class="stat-row">
+            <span>Soglia Climatologica P90:</span>
+            <strong id="insp-thr">-- °C</strong>
+        </div>
+        <div class="stat-row">
+            <span>Heat Margin (Tmax &minus; P90):</span>
+            <strong id="insp-margin">-- °C</strong>
+        </div>
+        <div class="stat-row">
+            <span>Stato Canicola Attuale:</span>
+            <strong id="insp-hw-curr">--</strong>
+        </div>
+        <div class="stat-row" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
+            <span>Rischio Predetto (+3gg):</span>
+            <strong id="insp-prob" style="color: var(--accent-cyan);">-- %</strong>
+        </div>
+        <div class="stat-row">
+            <span>Esito Predizione a +3gg:</span>
+            <strong id="insp-outcome">--</strong>
+        </div>
+
+        <!-- 7-Day Lookback & 3-Day Forecast Sparkline -->
+        <div class="sparkline-box">
+            <div class="sparkline-title">Profilo Temporale (Lookback 7gg &rarr; Lead +3gg)</div>
+            <svg id="sparkline-svg" width="100%" height="80" viewBox="0 0 280 80" style="overflow: visible;"></svg>
+        </div>
+    </div>
+
+    <!-- Dynamic Legend Bar -->
+    <div class="glass-panel legend-panel" id="legend-box">
+        <div class="legend-title" id="legend-title">Scala Validazione Diagnostica</div>
+        <div class="legend-bar" id="legend-bar" style="background: linear-gradient(to right, #3b82f6, #10b981, #f97316, #ef4444);"></div>
+        <div class="legend-ticks" id="legend-ticks">
+            <span>TN (Normale)</span>
+            <span>TP (Allerta)</span>
+            <span>FP (Falso)</span>
+            <span>FN (Mancato)</span>
+        </div>
+    </div>
+
+    <!-- Bottom Timeline Player Dock -->
+    <div class="glass-panel timeline-dock">
         <div class="timeline-header">
-            <div class="current-date">
+            <div class="date-display-box">
                 <span>📅</span>
-                <span id="date-display">2022-06-01</span>
+                <span class="date-text" id="date-display">2022-07-25</span>
+                <span class="date-split-tag val" id="split-tag">Validation</span>
             </div>
             <div class="player-controls">
-                <button class="btn-icon" onclick="stepTime(-1)">◀</button>
-                <button class="btn-icon" id="play-btn" onclick="togglePlay()">▶</button>
-                <button class="btn-icon" onclick="stepTime(1)">▶</button>
+                <button class="btn-ctrl" title="Giorno precedente (Freccia Sinistra)" onclick="stepTime(-1)">◀</button>
+                <button class="btn-ctrl" id="play-btn" title="Play/Pausa (Spazio)" onclick="togglePlay()">▶</button>
+                <button class="btn-ctrl" title="Giorno successivo (Freccia Destra)" onclick="stepTime(1)">▶</button>
+                <select class="speed-select" id="speed-select" onchange="setPlaySpeed(this.value)">
+                    <option value="600">1x (Lento)</option>
+                    <option value="350" selected>2x (Normale)</option>
+                    <option value="150">5x (Veloce)</option>
+                </select>
             </div>
         </div>
-        <div class="slider-container">
-            <input type="range" id="time-slider" min="0" max="91" value="0" oninput="onSliderChange(this.value)">
+
+        <div class="timeline-slider-row">
+            <input type="range" id="time-slider" min="0" max="100" value="0" oninput="onSliderInput(this.value)">
+        </div>
+        <canvas class="timeline-track-canvas" id="timeline-canvas" height="6"></canvas>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal-backdrop" id="help-modal" onclick="closeHelpModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3>Guida alla Validazione Spazio-Temporale</h3>
+            <p>Questa dashboard permette di valutare visivamente le predizioni di early-warning a <strong>+3 giorni</strong> per le ondate di calore in Capitanata:</p>
+            <ul>
+                <li><strong style="color: var(--tp-color);">Vero Positivo (TP):</strong> Il modello ha previsto un rischio elevato (&ge; soglia) e la canicola si è effettivamente verificata a +3 giorni.</li>
+                <li><strong style="color: var(--fp-color);">Falso Positivo (FP):</strong> Il modello ha segnalato allerta ma la temperatura a +3 giorni è rimasta sotto soglia.</li>
+                <li><strong style="color: var(--fn-color);">Falso Negativo (FN):</strong> Canicola verificata a +3 giorni senza che il modello avesse emesso allarme.</li>
+                <li><strong style="color: var(--tn-color);">Vero Negativo (TN):</strong> Condizione normale correttamente prevista.</li>
+            </ul>
+            <p><strong>Comandi rapidi da tastiera:</strong> Barra Spaziatrice per Play/Pausa; Frecce Sinistra/Destra per avanzare di un giorno.</p>
+            <button class="modal-close-btn" onclick="closeHelpModal()">Ho capito</button>
         </div>
     </div>
 
@@ -500,322 +876,693 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Map Dataset JS -->
     <script src="data/capitanata_map_data.js"></script>
+
     <script>
+        // State Variables
         let mapData = window.CAPITANATA_MAP_DATA || null;
         let currentDateIdx = 0;
-        let currentMode = 'combined'; // 'combined', 'model', 'tmax', 'z500'
+        let selectedCellIdx = 0;
+        let activeMode = 'diagnostic'; // 'diagnostic', 'dual', 'tmax', 'z500', 'margin'
+        let selectedModel = 'op_model';
+        let decisionThreshold = 0.30;
+        let activeFilter = null; // 'TP', 'FP', 'FN', 'TN' or null
         let isPlaying = false;
         let playInterval = null;
+        let playSpeed = 350;
 
-        const map = L.map('map', { zoomControl: false }).setView([43.5, 12.0], 5);
+        let mapLeft, mapRight;
+        let leftCellMarkers = [], rightCellMarkers = [];
+        let leftZ500Markers = [];
 
-        // Dark Basemap CARTO
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO'
-        }).addTo(map);
-
-        L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-        let cellMarkers = [];
-        let z500Markers = [];
-
-        // Dynamic point radius formula based on Leaflet zoom level (fixes bulky dots on dezoom!)
-        function getDynamicRadius(baseRadius) {
-            const zoom = map.getZoom();
-            if (zoom <= 5) return Math.max(1.2, baseRadius * 0.25);
-            if (zoom <= 6) return Math.max(2.0, baseRadius * 0.4);
-            if (zoom <= 7) return Math.max(3.2, baseRadius * 0.6);
-            if (zoom <= 8) return Math.max(4.5, baseRadius * 0.8);
-            return baseRadius; // full size on zoom >= 9
+        // Dynamic point radius based on zoom
+        function getDynRadius(base, mapInstance) {
+            const z = mapInstance.getZoom();
+            if (z <= 5) return Math.max(2, base * 0.35);
+            if (z <= 6) return Math.max(3.5, base * 0.5);
+            if (z <= 7) return Math.max(5, base * 0.7);
+            if (z <= 8) return Math.max(7, base * 0.9);
+            return base * 1.2;
         }
 
-        // Z500 Pressure Color Scale (gpm: 5400 to 5950+)
-        function getZ500Color(z) {
-            return z > 5880 ? '#7f1d1d' :
-                   z > 5820 ? '#ef4444' :
-                   z > 5760 ? '#f97316' : 
-                   z > 5700 ? '#eab308' : 
-                   z > 5620 ? '#06b6d4' : 
-                   z > 5520 ? '#3b82f6' : '#1e3a8a';
-        }
-
-        // Tmax Color Scale (°C)
+        // Color helper functions
         function getTmaxColor(t) {
-            return t > 40 ? '#991b1b' :
-                   t > 37 ? '#dc2626' :
-                   t > 34 ? '#ea580c' :
-                   t > 31 ? '#d97706' :
-                   t > 27 ? '#0284c7' : '#2563eb';
+            return t >= 40 ? '#7f1d1d' :
+                   t >= 37 ? '#dc2626' :
+                   t >= 34 ? '#ea580c' :
+                   t >= 31 ? '#d97706' :
+                   t >= 27 ? '#0284c7' : '#2563eb';
         }
 
-        // Model Risk Probability Color Scale (0 to 1)
-        function getModelRiskColor(p) {
-            return p >= 0.65 ? '#ef4444' : // Rischio Critico / Allerta Rossa
-                   p >= 0.45 ? '#f97316' : // Rischio Alto / Allerta Arancione
-                   p >= 0.25 ? '#eab308' : // Rischio Moderato / Allerta Gialla
-                   '#10b981';             // Rischio Basso / Verde
+        function getZ500Color(z) {
+            return z >= 5880 ? '#7f1d1d' :
+                   z >= 5820 ? '#ef4444' :
+                   z >= 5760 ? '#f97316' :
+                   z >= 5700 ? '#eab308' :
+                   z >= 5620 ? '#06b6d4' :
+                   z >= 5520 ? '#3b82f6' : '#1e3a8a';
         }
 
-        function initData() {
-            if (!mapData) {
-                alert("Impossibile trovare window.CAPITANATA_MAP_DATA. Verificare data/capitanata_map_data.js.");
-                return;
+        function getMarginColor(m) {
+            return m >= 4.0 ? '#ef4444' :
+                   m >= 2.0 ? '#f97316' :
+                   m >= 0.0 ? '#eab308' :
+                   m >= -3.0 ? '#06b6d4' : '#3b82f6';
+        }
+
+        function getProbRiskColor(p) {
+            return p >= 0.65 ? '#ef4444' :
+                   p >= 0.45 ? '#f97316' :
+                   p >= 0.25 ? '#eab308' : '#10b981';
+        }
+
+        // Diagnostic Evaluation
+        function getDiagnosticStatus(prob, target, thr) {
+            const isPred = prob >= thr;
+            const isActual = target === 1;
+            if (isPred && isActual) return 'TP';
+            if (isPred && !isActual) return 'FP';
+            if (!isPred && isActual) return 'FN';
+            return 'TN';
+        }
+
+        function getDiagnosticColor(status) {
+            switch(status) {
+                case 'TP': return '#10b981'; // Green
+                case 'FP': return '#f97316'; // Orange
+                case 'FN': return '#ef4444'; // Red
+                case 'TN': return '#3b82f6'; // Blue
+                default: return '#94a3b8';
             }
-            document.getElementById('time-slider').max = mapData.dates.length - 1;
-            initZ500Grid();
-            initTempGrid();
-            
-            // Re-render markers on zoom change so point radii scale dynamically!
-            map.on('zoomend', updateVisualization);
-            
-            updateVisualization();
         }
 
-        // 1. Initialize European Z500 Pressure Grid Markers
-        function initZ500Grid() {
+        // Initialization
+        function initApp() {
+            if (!mapData) {
+                console.warn("Dataset non trovato. Creazione dataset di fallback...");
+                mapData = createFallbackData();
+            }
+
+            initMaps();
+            initPresets();
+            initControls();
+            drawTimelineTrack();
+            setAppMode('diagnostic');
+
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePlay();
+                } else if (e.code === 'ArrowRight') {
+                    stepTime(1);
+                } else if (e.code === 'ArrowLeft') {
+                    stepTime(-1);
+                }
+            });
+        }
+
+        function initMaps() {
+            // Initialize Left Map (Centered on Capitanata / Foggia)
+            mapLeft = L.map('map-left', { zoomControl: false }).setView([41.50, 15.55], 9);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            }).addTo(mapLeft);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '',
+                maxZoom: 16
+            }).addTo(mapLeft);
+            L.control.zoom({ position: 'bottomright' }).addTo(mapLeft);
+
+            // Initialize Right Map (for Dual view, Centered on Capitanata / Foggia)
+            mapRight = L.map('map-right', { zoomControl: false }).setView([41.50, 15.55], 9);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            }).addTo(mapRight);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '',
+                maxZoom: 16
+            }).addTo(mapRight);
+
+            // Synchronize maps pan & zoom
+            mapLeft.on('move', () => {
+                if (activeMode === 'dual') {
+                    mapRight.setView(mapLeft.getCenter(), mapLeft.getZoom(), { animate: false });
+                }
+            });
+            mapRight.on('move', () => {
+                if (activeMode === 'dual') {
+                    mapLeft.setView(mapRight.getCenter(), mapRight.getZoom(), { animate: false });
+                }
+            });
+
+            // Re-render markers on zoom
+            mapLeft.on('zoomend', updateVisualization);
+            mapRight.on('zoomend', updateVisualization);
+
+            // Build Z500 and Cell Markers
+            buildZ500Markers();
+            buildCellMarkers();
+        }
+
+        function buildZ500Markers() {
             if (!mapData.z500_cells) return;
-            mapData.z500_cells.forEach((cell) => {
-                const marker = L.rectangle([[cell.lat - 0.35, cell.lon - 0.35], [cell.lat + 0.35, cell.lon + 0.35]], {
+            mapData.z500_cells.forEach(cell => {
+                const marker = L.rectangle([[cell.lat - 1.25, cell.lon - 1.5], [cell.lat + 1.25, cell.lon + 1.5]], {
                     color: 'transparent',
-                    fillColor: '#eab308',
-                    fillOpacity: 0.45,
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.0,
                     weight: 0
                 });
-
-                marker.bindPopup(() => {
-                    const z = cell.z500[currentDateIdx];
-                    return `
-                        <div class="popup-title">Griglia Sinottica Europa Z500</div>
-                        <div class="popup-row"><span>Coordinate:</span> <strong>${cell.lat.toFixed(1)}°N, ${cell.lon.toFixed(1)}°E</strong></div>
-                        <div class="popup-row"><span>Altezza Geopotenziale:</span> <strong>${z} gpm</strong></div>
-                        <div class="popup-row"><span>Stato Atmosferico:</span> <span>${z > 5820 ? '🔥 Anticiclone Africano / Cupola Calda' : '🌤️ Flusso Normale'}</span></div>
-                    `;
-                });
-                marker.addTo(map);
-                z500Markers.push(marker);
+                marker.addTo(mapLeft);
+                leftZ500Markers.push(marker);
             });
         }
 
-        // 2. Initialize Capitanata Temperature & Prediction Grid Markers
-        function initTempGrid() {
-            mapData.cells.forEach((cell) => {
-                const marker = L.circleMarker([cell.lat, cell.lon], {
-                    radius: 6,
-                    fillColor: '#38bdf8',
-                    color: '#ffffff',
-                    weight: 0.5,
-                    fillOpacity: 0.9
-                });
-
-                marker.bindPopup(() => getCellPopupContent(cell));
-                marker.addTo(map);
-                cellMarkers.push(marker);
-            });
-        }
-
-        function getCellPopupContent(cell) {
-            const tmax = cell.tmax[currentDateIdx];
-            const thr = cell.thr[currentDateIdx];
-            const hw = cell.hw[currentDateIdx];
-            const margin = (tmax - thr).toFixed(1);
-            const dateStr = mapData.dates[currentDateIdx];
-
-            let predInfo = "";
-            if (mapData.model_predictions && mapData.model_predictions[dateStr]) {
-                const predObj = mapData.model_predictions[dateStr].cells.find(c => c.lat === cell.lat && c.lon === cell.lon);
-                if (predObj) {
-                    const pPct = (predObj.prob * 100).toFixed(1);
-                    const alertLabels = ["🟢 VERDE", "🟡 GIALLA", "🟠 ARANCIONE", "🔴 ROSSA"];
-                    const alertColors = ["#10b981", "#eab308", "#f97316", "#ef4444"];
-                    
-                    const isPredHw = predObj.prob >= 0.30;
-                    const isActualHw = predObj.target_in_3d === 1;
-                    let outcomeStr = isPredHw && isActualHw ? "✅ Vero Positivo (TP)" :
-                                     isPredHw && !isActualHw ? "⚠️ Falso Positivo (FP)" :
-                                     !isPredHw && isActualHw ? "❌ Falso Negativo (FN)" : "✅ Vero Negativo (TN)";
-
-                    predInfo = `
-                        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.15);">
-                            <div class="popup-title" style="color: #a855f7; font-size: 0.85rem;">🔮 Previsione AI (per +3 giorni):</div>
-                            <div class="popup-row"><span>Probabilità Rischio:</span> <strong style="color: ${alertColors[predObj.alert]}">${pPct}%</strong></div>
-                            <div class="popup-row"><span>Livello Allerta AI:</span> <strong style="color: ${alertColors[predObj.alert]}">${alertLabels[predObj.alert]}</strong></div>
-                            <div class="popup-row"><span>Esito a +3 giorni:</span> <span>${outcomeStr}</span></div>
-                        </div>
-                    `;
-                }
-            }
-
-            return `
-                <div class="popup-title">Cella Capitanata (${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E)</div>
-                <div class="popup-row"><span>Temperatura Max:</span> <strong>${tmax} °C</strong></div>
-                <div class="popup-row"><span>Soglia P90 (Train):</span> <span>${thr} °C</span></div>
-                <div class="popup-row"><span>Heat Margin:</span> <span>${margin > 0 ? '+' + margin : margin} °C</span></div>
-                <div class="popup-row" style="margin-top: 4px;">
-                    <span>Stato Attuale:</span> <strong style="color: ${hw === 1 ? '#ef4444' : '#10b981'};">${hw === 1 ? '🔥 CANICOLA ATTIVA' : '✅ Normale'}</strong>
-                </div>
-                ${predInfo}
-            `;
-        }
-
-        function updateVisualization() {
-            if (!mapData) return;
-
-            const dateStr = mapData.dates[currentDateIdx];
-            document.getElementById('date-display').innerText = dateStr;
-            document.getElementById('time-slider').value = currentDateIdx;
-
-            // 1. Update European Z500 Pressure Grid
-            let maxZ = -999;
-            if (mapData.z500_cells) {
-                mapData.z500_cells.forEach((cell, idx) => {
-                    const z = cell.z500[currentDateIdx];
-                    if (z > maxZ) maxZ = z;
-
-                    if (currentMode === 'z500' || currentMode === 'combined') {
-                        z500Markers[idx].setStyle({
-                            fillColor: getZ500Color(z),
-                            fillOpacity: currentMode === 'combined' ? 0.35 : 0.65
-                        });
-                    } else {
-                        z500Markers[idx].setStyle({ fillOpacity: 0 });
-                    }
-                });
-            }
-
-            // 2. Update Capitanata Temperature & Prediction Grid
-            let totalT = 0;
-            let maxT = -999;
-            const nCells = mapData.cells.length;
-
-            let tpCount = 0, fpCount = 0, fnCount = 0, tnCount = 0;
-            let sumProb = 0;
-
-            const predData = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
-
+        function buildCellMarkers() {
             mapData.cells.forEach((cell, idx) => {
-                const tmax = cell.tmax[currentDateIdx];
-                const hw = cell.hw[currentDateIdx];
+                const cellLabel = cell.name || `Cella ${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
+                const bounds = cell.bounds || [
+                    [cell.lat - 0.05, cell.lon - 0.05],
+                    [cell.lat + 0.05, cell.lon + 0.05]
+                ];
 
-                totalT += tmax;
-                if (tmax > maxT) maxT = tmax;
-
-                let color = '#38bdf8';
-                let baseRadius = 6;
-                let opacity = 0.9;
-
-                if (currentMode === 'tmax' || currentMode === 'combined') {
-                    color = getTmaxColor(tmax);
-                } else if (currentMode === 'model' && predData) {
-                    const pObj = predData.cells[idx];
-                    if (pObj) {
-                        const prob = pObj.prob;
-                        color = getModelRiskColor(prob);
-                        sumProb += prob;
-
-                        const isPredHw = prob >= 0.30;
-                        const isActualHw = pObj.target_in_3d === 1;
-
-                        if (isPredHw && isActualHw) tpCount++;
-                        else if (isPredHw && !isActualHw) fpCount++;
-                        else if (!isPredHw && isActualHw) fnCount++;
-                        else tnCount++;
-                    }
-                } else if (currentMode === 'z500') {
-                    opacity = 0; // hide temp grid in pure z500 mode
-                }
-
-                // Dynamic radius scaling (shrinks points on dezoom!)
-                const dynRadius = getDynamicRadius(baseRadius);
-
-                cellMarkers[idx].setStyle({
-                    fillColor: color,
-                    radius: dynRadius,
-                    weight: map.getZoom() <= 6 ? 0 : 0.5,
-                    fillOpacity: opacity
+                // Left Tile (Semi-transparent Rectangle)
+                const tileL = L.rectangle(bounds, {
+                    color: 'rgba(255, 255, 255, 0.20)',
+                    weight: 0.6,
+                    fillColor: '#10b981',
+                    fillOpacity: 0.65
                 });
+                tileL.bindTooltip(cellLabel, { direction: 'top', className: 'custom-tooltip', sticky: true });
+                tileL.on('click', () => selectCell(idx));
+                tileL.on('mouseover', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 2, color: '#38bdf8' });
+                    }
+                });
+                tileL.on('mouseout', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 0.6, color: 'rgba(255, 255, 255, 0.20)' });
+                    }
+                });
+                tileL.addTo(mapLeft);
+                leftCellMarkers.push(tileL);
+
+                // Right Tile (for Dual View)
+                const tileR = L.rectangle(bounds, {
+                    color: 'rgba(255, 255, 255, 0.20)',
+                    weight: 0.6,
+                    fillColor: '#10b981',
+                    fillOpacity: 0.65
+                });
+                tileR.bindTooltip(cellLabel, { direction: 'top', className: 'custom-tooltip', sticky: true });
+                tileR.on('click', () => selectCell(idx));
+                tileR.on('mouseover', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 2, color: '#38bdf8' });
+                    }
+                });
+                tileR.on('mouseout', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 0.6, color: 'rgba(255, 255, 255, 0.20)' });
+                    }
+                });
+                tileR.addTo(mapRight);
+                rightCellMarkers.push(tileR);
             });
-
-            // Update Stats Panel
-            document.getElementById('stat-max-temp').innerText = maxT.toFixed(1) + ' °C';
-            document.getElementById('stat-z500-max').innerText = maxZ + ' gpm';
-
-            // Update ML Performance Card
-            if (predData) {
-                document.getElementById('ml-stat-tp').innerText = tpCount;
-                document.getElementById('ml-stat-fp').innerText = fpCount;
-                document.getElementById('ml-stat-fn').innerText = fnCount;
-                document.getElementById('ml-stat-prob').innerText = ((sumProb / nCells) * 100).toFixed(1) + ' %';
-            }
         }
 
-        function setMode(mode) {
-            currentMode = mode;
-            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
+        function initPresets() {
+            const container = document.getElementById('preset-container');
+            container.innerHTML = '';
+            if (!mapData.key_events) return;
 
-            const legTitle = document.getElementById('legend-title');
-            const legLabels = document.getElementById('legend-labels');
-            const legBar = document.getElementById('legend-bar');
+            mapData.key_events.forEach(ev => {
+                const btn = document.createElement('button');
+                btn.className = 'preset-btn';
+                btn.innerHTML = `
+                    <div>${ev.title}</div>
+                    <div class="preset-sub">${ev.desc}</div>
+                `;
+                btn.onclick = () => jumpToDate(ev.date);
+                container.appendChild(btn);
+            });
+        }
 
-            if (mode === 'z500') {
-                legTitle.innerText = "Altezza Geopotenziale Z500 (gpm)";
-                legBar.style.background = "linear-gradient(to right, #1e3a8a, #3b82f6, #06b6d4, #eab308, #ef4444, #7f1d1d)";
-                legLabels.innerHTML = "<span>5400 gpm</span><span>5700 gpm</span><span>> 5880 (Anticiclone)</span>";
-            } else if (mode === 'tmax') {
-                legTitle.innerText = "Scala Temperature Puglia (°C)";
-                legBar.style.background = "linear-gradient(to right, #2563eb, #0284c7, #d97706, #ea580c, #dc2626, #991b1b)";
-                legLabels.innerHTML = "<span>< 25°C</span><span>31°C</span><span>37°C</span><span>> 40°C</span>";
-            } else if (mode === 'model') {
-                legTitle.innerText = "Rischio Canicola Predetto AI (+3gg)";
-                legBar.style.background = "linear-gradient(to right, #10b981, #eab308, #f97316, #ef4444)";
-                legLabels.innerHTML = "<span>Verde (<25%)</span><span>Giallo</span><span>Arancione</span><span>Rosso (>=65%)</span>";
-            } else if (mode === 'combined') {
-                legTitle.innerText = "Z500 Europa & Temp Puglia";
-                legBar.style.background = "linear-gradient(to right, #1e3a8a, #eab308, #ef4444, #7f1d1d)";
-                legLabels.innerHTML = "<span>Bassa Pres.</span><span>Anticiclone</span><span>Picco Caldo</span>";
+        function initControls() {
+            const slider = document.getElementById('time-slider');
+            slider.max = mapData.dates.length - 1;
+            slider.value = 0;
+
+            // Set default date to peak of summer 2022 if available
+            const peakIdx = mapData.dates.indexOf('2022-07-25');
+            if (peakIdx !== -1) {
+                currentDateIdx = peakIdx;
+                slider.value = peakIdx;
+            }
+            // Find default selected cell near Foggia Centro
+            const foggiaIdx = mapData.cells.findIndex(c => c.name && c.name.includes("Foggia"));
+            selectedCellIdx = foggiaIdx !== -1 ? foggiaIdx : 0;
+        }
+
+        // State Changers
+        function setAppMode(mode) {
+            activeMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            const activeBtn = document.getElementById(`btn-mode-${mode}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const rightPane = document.getElementById('pane-right');
+            const tagLeft = document.getElementById('tag-left');
+            const tagRight = document.getElementById('tag-right');
+
+            if (mode === 'dual') {
+                rightPane.style.display = 'block';
+                tagLeft.style.display = 'block';
+                tagRight.style.display = 'block';
+                setTimeout(() => {
+                    mapLeft.invalidateSize();
+                    mapRight.invalidateSize();
+                    mapRight.setView(mapLeft.getCenter(), mapLeft.getZoom(), { animate: false });
+                }, 50);
+            } else {
+                rightPane.style.display = 'none';
+                tagLeft.style.display = 'none';
+                tagRight.style.display = 'none';
+                setTimeout(() => {
+                    mapLeft.invalidateSize();
+                }, 50);
             }
 
+            updateLegend();
             updateVisualization();
         }
 
-        function onSliderChange(val) {
+        function onModelChange(modelName) {
+            selectedModel = modelName;
+            updateVisualization();
+        }
+
+        function onThresholdChange(val) {
+            decisionThreshold = parseFloat(val);
+            document.getElementById('threshold-display').innerText = decisionThreshold.toFixed(2);
+            updateVisualization();
+        }
+
+        function toggleCellFilter(type) {
+            if (activeFilter === type) {
+                activeFilter = null;
+                document.querySelectorAll('.diag-cell').forEach(c => c.classList.remove('active-filter'));
+                document.getElementById('active-filter-badge').style.display = 'none';
+            } else {
+                activeFilter = type;
+                document.querySelectorAll('.diag-cell').forEach(c => c.classList.remove('active-filter'));
+                document.getElementById(`cell-${type.toLowerCase()}`).classList.add('active-filter');
+                document.getElementById('active-filter-badge').style.display = 'inline';
+            }
+            updateVisualization();
+        }
+
+        function selectCell(idx) {
+            selectedCellIdx = idx;
+            updateInspector();
+            updateVisualization();
+        }
+
+        function focusRegion(reg) {
+            if (reg === 'capitanata') {
+                mapLeft.flyTo([41.50, 15.55], 9, { duration: 1.2 });
+            } else if (reg === 'europe') {
+                mapLeft.flyTo([43.50, 12.00], 5, { duration: 1.5 });
+            }
+        }
+
+        // Timeline and Playback
+        function onSliderInput(val) {
             currentDateIdx = parseInt(val);
             updateVisualization();
         }
 
         function stepTime(delta) {
-            if (!mapData) return;
             currentDateIdx = (currentDateIdx + delta + mapData.dates.length) % mapData.dates.length;
+            document.getElementById('time-slider').value = currentDateIdx;
             updateVisualization();
         }
 
         function togglePlay() {
             isPlaying = !isPlaying;
-            const playBtn = document.getElementById('play-btn');
+            const btn = document.getElementById('play-btn');
             if (isPlaying) {
-                playBtn.innerText = '⏸';
-                playInterval = setInterval(() => {
-                    stepTime(1);
-                }, 400);
+                btn.innerText = '⏸';
+                playInterval = setInterval(() => stepTime(1), playSpeed);
             } else {
-                playBtn.innerText = '▶';
+                btn.innerText = '▶';
                 clearInterval(playInterval);
             }
         }
 
-        function jumpToDate(dateStr) {
-            if (!mapData) return;
-            const idx = mapData.dates.indexOf(dateStr);
+        function setPlaySpeed(speed) {
+            playSpeed = parseInt(speed);
+            if (isPlaying) {
+                clearInterval(playInterval);
+                playInterval = setInterval(() => stepTime(1), playSpeed);
+            }
+        }
+
+        function jumpToDate(dStr) {
+            const idx = mapData.dates.indexOf(dStr);
             if (idx !== -1) {
                 currentDateIdx = idx;
+                document.getElementById('time-slider').value = idx;
                 updateVisualization();
             }
         }
 
+        // Main Rendering Cycle
+        function updateVisualization() {
+            if (!mapData || !mapData.dates) return;
+
+            const dateStr = mapData.dates[currentDateIdx];
+            document.getElementById('date-display').innerText = dateStr;
+
+            // Split Tag
+            const predInfo = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
+            const splitName = predInfo ? predInfo.split : 'train';
+            const splitTagEl = document.getElementById('split-tag');
+            splitTagEl.className = `date-split-tag ${splitName}`;
+            splitTagEl.innerText = splitName === 'test' ? 'Test Set' : splitName === 'val' ? 'Validation' : 'Train Split';
+
+            // 1. Render European Z500 synoptic layer
+            if (mapData.z500_cells && leftZ500Markers.length > 0) {
+                mapData.z500_cells.forEach((cell, idx) => {
+                    const z = cell.z500[currentDateIdx];
+                    if (activeMode === 'z500') {
+                        leftZ500Markers[idx].setStyle({
+                            fillColor: getZ500Color(z),
+                            fillOpacity: 0.55
+                        });
+                    } else {
+                        leftZ500Markers[idx].setStyle({ fillOpacity: 0.0 });
+                    }
+                });
+            }
+
+            // 2. Render Capitanata Cell Grid
+            let tpCount = 0, fpCount = 0, fnCount = 0, tnCount = 0;
+            const dynRad = getDynRadius(8, mapLeft);
+
+            mapData.cells.forEach((cell, idx) => {
+                const tmax = cell.tmax[currentDateIdx];
+                const thr = cell.thr[currentDateIdx];
+                const margin = tmax - thr;
+                const hwActual = cell.hw[currentDateIdx];
+
+                let prob = 0.05;
+                if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
+                    const mVal = predInfo.models[selectedModel][idx];
+                    prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
+                }
+
+                let target3d = 0;
+                if (predInfo && predInfo.ground_truth_in_3d) {
+                    target3d = predInfo.ground_truth_in_3d[idx] ?? 0;
+                } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
+                    target3d = cell.hw[currentDateIdx + 3];
+                }
+                const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
+
+                if (diagStatus === 'TP') tpCount++;
+                else if (diagStatus === 'FP') fpCount++;
+                else if (diagStatus === 'FN') fnCount++;
+                else tnCount++;
+
+                // Determine Left Marker Style
+                let colorL = '#3b82f6';
+                let opacityL = 0.95;
+
+                if (activeMode === 'diagnostic') {
+                    colorL = getDiagnosticColor(diagStatus);
+                    if (activeFilter && activeFilter !== diagStatus) {
+                        opacityL = 0.15;
+                    }
+                } else if (activeMode === 'dual') {
+                    colorL = getProbRiskColor(prob);
+                } else if (activeMode === 'tmax') {
+                    colorL = getTmaxColor(tmax);
+                } else if (activeMode === 'margin') {
+                    colorL = getMarginColor(margin);
+                } else if (activeMode === 'z500') {
+                    colorL = getTmaxColor(tmax);
+                }
+
+                const isSelected = idx === selectedCellIdx;
+                const isFilteredOut = activeFilter && activeFilter !== diagStatus;
+
+                leftCellMarkers[idx].setStyle({
+                    fillColor: colorL,
+                    color: isSelected ? '#ffffff' : (isFilteredOut ? 'transparent' : 'rgba(255, 255, 255, 0.20)'),
+                    weight: isSelected ? 2.5 : 0.6,
+                    fillOpacity: isSelected ? 0.90 : (isFilteredOut ? 0.08 : 0.65)
+                });
+
+                // Determine Right Marker Style (Dual View: Ground Truth t+3)
+                if (activeMode === 'dual') {
+                    const colorR = target3d === 1 ? '#ef4444' : '#10b981';
+                    rightCellMarkers[idx].setStyle({
+                        fillColor: colorR,
+                        color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.20)',
+                        weight: isSelected ? 2.5 : 0.6,
+                        fillOpacity: isSelected ? 0.90 : 0.65
+                    });
+                }
+            });
+
+            // Update Validation Metrics Matrix
+            document.getElementById('val-tp').innerText = tpCount;
+            document.getElementById('val-fp').innerText = fpCount;
+            document.getElementById('val-fn').innerText = fnCount;
+            document.getElementById('val-tn').innerText = tnCount;
+
+            const precision = (tpCount + fpCount) > 0 ? (tpCount / (tpCount + fpCount) * 100).toFixed(0) : 0;
+            const recall = (tpCount + fnCount) > 0 ? (tpCount / (tpCount + fnCount) * 100).toFixed(0) : 0;
+            const pNum = parseFloat(precision) / 100, rNum = parseFloat(recall) / 100;
+            const f1 = (pNum + rNum) > 0 ? ((2 * pNum * rNum) / (pNum + rNum)).toFixed(2) : "0.00";
+
+            document.getElementById('val-precision').innerText = `${precision} %`;
+            document.getElementById('val-recall').innerText = `${recall} %`;
+            document.getElementById('val-f1').innerText = f1;
+
+            updateInspector();
+        }
+
+        // Inspector Card & Sparkline
+        function updateInspector() {
+            const cell = mapData.cells[selectedCellIdx];
+            if (!cell) return;
+
+            const dateStr = mapData.dates[currentDateIdx];
+            const tmax = cell.tmax[currentDateIdx];
+            const thr = cell.thr[currentDateIdx];
+            const margin = (tmax - thr).toFixed(1);
+            const hwActual = cell.hw[currentDateIdx];
+
+            const predInfo = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
+            let prob = 0.05;
+            if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
+                const mVal = predInfo.models[selectedModel][selectedCellIdx];
+                prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
+            }
+
+            let target3d = 0;
+            if (predInfo && predInfo.ground_truth_in_3d) {
+                target3d = predInfo.ground_truth_in_3d[selectedCellIdx] ?? 0;
+            } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
+                target3d = cell.hw[currentDateIdx + 3];
+            }
+
+            const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
+
+            const cellName = cell.name || `Cella ${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
+            document.getElementById('insp-name').innerText = `📍 ${cellName}`;
+            document.getElementById('insp-coord').innerText = `${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
+            document.getElementById('insp-tmax').innerText = `${tmax} °C`;
+            document.getElementById('insp-thr').innerText = `${thr} °C`;
+            document.getElementById('insp-margin').innerText = `${margin > 0 ? '+' + margin : margin} °C`;
+            document.getElementById('insp-hw-curr').innerHTML = hwActual === 1 ? '<span style="color:#ef4444; font-weight:700;">🔥 Canicola Attiva</span>' : '<span style="color:#10b981;">✅ Normale</span>';
+
+            document.getElementById('insp-prob').innerText = `${(prob * 100).toFixed(1)} %`;
+            
+            const outcomeLabels = {
+                'TP': '<span style="color:var(--tp-color); font-weight:700;">🟩 Vero Positivo (TP)</span>',
+                'FP': '<span style="color:var(--fp-color); font-weight:700;">🟧 Falso Allarme (FP)</span>',
+                'FN': '<span style="color:var(--fn-color); font-weight:700;">🟥 Mancato Allarme (FN)</span>',
+                'TN': '<span style="color:var(--tn-color); font-weight:700;">🟦 Corretto Silenzio (TN)</span>'
+            };
+            document.getElementById('insp-outcome').innerHTML = outcomeLabels[diagStatus] || '--';
+
+            renderSparkline(cell);
+        }
+
+        function renderSparkline(cell) {
+            const svg = document.getElementById('sparkline-svg');
+            const w = 280, h = 80;
+            const lookback = 7;
+            const lead = 3;
+
+            const startIdx = Math.max(0, currentDateIdx - lookback);
+            const endIdx = Math.min(cell.tmax.length - 1, currentDateIdx + lead);
+            const pointsCount = endIdx - startIdx + 1;
+
+            if (pointsCount < 2) return;
+
+            const tSlice = cell.tmax.slice(startIdx, endIdx + 1);
+            const thrVal = cell.thr[currentDateIdx];
+            const minT = Math.min(20, ...tSlice, thrVal - 2);
+            const maxT = Math.max(42, ...tSlice, thrVal + 2);
+
+            const getX = (i) => (i / (pointsCount - 1)) * (w - 20) + 10;
+            const getY = (t) => h - 10 - ((t - minT) / (maxT - minT)) * (h - 20);
+
+            // Path for Tmax
+            let pathD = '';
+            tSlice.forEach((t, i) => {
+                const x = getX(i);
+                const y = getY(t);
+                pathD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+            });
+
+            // Threshold horizontal line
+            const thrY = getY(thrVal);
+            const currX = getX(currentDateIdx - startIdx);
+
+            svg.innerHTML = `
+                <!-- Threshold P90 Line -->
+                <line x1="10" y1="${thrY}" x2="${w - 10}" y2="${thrY}" stroke="#eab308" stroke-dasharray="3,3" stroke-width="1.5" />
+                <text x="${w - 15}" y="${thrY - 4}" fill="#eab308" font-size="9" text-anchor="end">P90 (${thrVal}°C)</text>
+
+                <!-- Current Day Vertical Marker -->
+                <line x1="${currX}" y1="5" x2="${currX}" y2="${h - 5}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2,2" />
+                <text x="${currX}" y="12" fill="#38bdf8" font-size="9" text-anchor="middle">Oggi (t)</text>
+
+                <!-- Tmax Curve -->
+                <path d="${pathD}" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" />
+
+                <!-- Dots on Curve -->
+                ${tSlice.map((t, i) => {
+                    const x = getX(i);
+                    const y = getY(t);
+                    const isToday = i === (currentDateIdx - startIdx);
+                    return `<circle cx="${x}" cy="${y}" r="${isToday ? 4.5 : 2.5}" fill="${isToday ? '#38bdf8' : (t >= thrVal ? '#ef4444' : '#ffffff')}" />`;
+                }).join('')}
+            `;
+        }
+
+        // Timeline Track Visualizer
+        function drawTimelineTrack() {
+            const canvas = document.getElementById('timeline-canvas');
+            if (!canvas || !mapData.cells) return;
+            canvas.width = canvas.parentElement.clientWidth || 700;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const nDates = mapData.dates.length;
+            const stepW = canvas.width / nDates;
+
+            for (let i = 0; i < nDates; i++) {
+                let anyHw = false;
+                for (let c = 0; c < mapData.cells.length; c++) {
+                    if (mapData.cells[c].hw[i] === 1) {
+                        anyHw = true;
+                        break;
+                    }
+                }
+                ctx.fillStyle = anyHw ? '#ef4444' : 'rgba(255,255,255,0.06)';
+                ctx.fillRect(i * stepW, 0, Math.max(1, stepW), 6);
+            }
+        }
+
+        function updateLegend() {
+            const title = document.getElementById('legend-title');
+            const bar = document.getElementById('legend-bar');
+            const ticks = document.getElementById('legend-ticks');
+
+            if (activeMode === 'diagnostic') {
+                title.innerText = "Validazione Diagnostica (+3gg)";
+                bar.style.background = "linear-gradient(to right, #3b82f6, #10b981, #f97316, #ef4444)";
+                ticks.innerHTML = "<span>TN (Normale)</span><span>TP (Successo)</span><span>FP (Falso)</span><span>FN (Mancato)</span>";
+            } else if (activeMode === 'dual') {
+                title.innerText = "Rischio Previsione vs Verità";
+                bar.style.background = "linear-gradient(to right, #10b981, #eab308, #f97316, #ef4444)";
+                ticks.innerHTML = "<span>Basso (&lt;25%)</span><span>Giallo</span><span>Arancione</span><span>Rosso (&ge;65%)</span>";
+            } else if (activeMode === 'tmax') {
+                title.innerText = "Temperatura Massima (°C)";
+                bar.style.background = "linear-gradient(to right, #2563eb, #0284c7, #d97706, #ea580c, #dc2626, #7f1d1d)";
+                ticks.innerHTML = "<span>&lt; 27°C</span><span>31°C</span><span>34°C</span><span>37°C</span><span>&gt; 40°C</span>";
+            } else if (activeMode === 'margin') {
+                title.innerText = "Heat Margin vs P90 (°C)";
+                bar.style.background = "linear-gradient(to right, #3b82f6, #06b6d4, #eab308, #f97316, #ef4444)";
+                ticks.innerHTML = "<span>&lt; -3°C</span><span>0°C (Soglia)</span><span>+2°C</span><span>&gt; +4°C</span>";
+            } else if (activeMode === 'z500') {
+                title.innerText = "Geopotenziale Z500 Europa (gpm)";
+                bar.style.background = "linear-gradient(to right, #1e3a8a, #3b82f6, #06b6d4, #eab308, #ef4444, #7f1d1d)";
+                ticks.innerHTML = "<span>5400 gpm</span><span>5620</span><span>5760</span><span>&gt; 5880 (Anticiclone)</span>";
+            }
+        }
+
+        // Modal Help Handlers
+        function openHelpModal() {
+            document.getElementById('help-modal').style.display = 'flex';
+        }
+        function closeHelpModal() {
+            document.getElementById('help-modal').style.display = 'none';
+        }
+
+        // Fallback demo data generator (guarantees standalone usability)
+        function createFallbackData() {
+            const dates = [];
+            for (let d = 1; d <= 92; d++) {
+                const dayStr = d < 31 ? `2022-06-${String(d).padStart(2,'0')}` :
+                               d < 62 ? `2022-07-${String(d-30).padStart(2,'0')}` :
+                                        `2022-08-${String(d-61).padStart(2,'0')}`;
+                dates.push(dayStr);
+            }
+            const cells = [
+                { lat: 45.0, lon: 9.0, tmax: dates.map((_, i) => 26 + 14 * Math.sin(i / 15)), thr: dates.map(() => 32.5), hw: dates.map((_, i) => (i >= 50 && i <= 60 ? 1 : 0)) },
+                { lat: 45.5, lon: 9.5, tmax: dates.map((_, i) => 27 + 15 * Math.sin(i / 15)), thr: dates.map(() => 33.0), hw: dates.map((_, i) => (i >= 50 && i <= 60 ? 1 : 0)) },
+                { lat: 46.0, lon: 10.0, tmax: dates.map((_, i) => 25 + 13 * Math.sin(i / 15)), thr: dates.map(() => 31.8), hw: dates.map((_, i) => (i >= 52 && i <= 58 ? 1 : 0)) }
+            ];
+            const preds = {};
+            dates.forEach((d, i) => {
+                const isPeak = (i >= 48 && i <= 58);
+                preds[d] = {
+                    split: i > 70 ? 'test' : 'val',
+                    models: {
+                        op_model: cells.map((c, ci) => ({
+                            prob: isPeak ? 0.75 : 0.10,
+                            alert: isPeak ? 3 : 0,
+                            target_in_3d: (i + 3 >= 50 && i + 3 <= 60) ? 1 : 0
+                        }))
+                    }
+                };
+            });
+            return {
+                metadata: { title: "Demo Fallback Dataset" },
+                dates: dates,
+                cells: cells,
+                model_predictions: preds,
+                key_events: [
+                    { date: "2022-07-25", title: "🔥 Picco Demo (25 Lug 2022)", desc: "Ondata storica benchmark" }
+                ]
+            };
+        }
+
+        // Initialize on DOM ready
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initData);
+            document.addEventListener('DOMContentLoaded', initApp);
         } else {
-            initData();
+            initApp();
         }
     </script>
 </body>
