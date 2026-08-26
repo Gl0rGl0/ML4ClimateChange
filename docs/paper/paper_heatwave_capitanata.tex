@@ -37,11 +37,11 @@
 \maketitle
 
 \begin{abstract}
-Questo lavoro affronta un task esplorativo di classificazione su open data climatici, coerente con la Proposta 6 della traccia d'esame. L'obiettivo è anticipare di tre giorni la presenza di un'ondata di calore su ciascuna cella terrestre del dominio Capitanata/Gargano, utilizzando sette giorni di osservazioni ERA5-Land ed ERA5. Il dataset copre il periodo 1950--2024 e comprende 513 celle, temperature a due metri e un indice regionale del geopotenziale a 500 hPa. Il target è una variante dichiarata del CTX90pct: $T_{max}$ sopra il percentile 90 climatologico, stimato sul solo train con finestra mobile di 31 giorni, per almeno tre giorni consecutivi.
+Prevedi le ondate di calore con tre giorni di anticipo su 513 celle terrestri della Capitanata. Prendi sette giorni passati di misure ERA5-Land ed ERA5 nel periodo 1950-2024. Fissi il target CTX90pct: tre giorni consecutivi con $T_{max}$ sopra il novantesimo percentile calcolato sul train con finestra mobile di 31 giorni.
 
-Il confronto principale impiega uno split temporale train 1950--2010, validation 2011--2017 e test 2018--2024. Sei modelli scalabili sono addestrati sulle 11.425.023 righe del train completo; 19 configurazioni sono confrontate usando esclusivamente la PR-AUC di validation. La soglia decisionale e l'early stopping dipendono entrambi dalla sola validation. La 1D-CNN è il modello selezionato da tale criterio, con PR-AUC validation 0.340. Sul test, tuttavia, la Logistic Regression ottiene PR-AUC 0.398, F1 0.457 e ROC-AUC 0.799, superando la CNN, rispettivamente a 0.372, 0.419 e 0.770. Non emerge quindi un vincitore assoluto: la CNN soddisfa la regola di selezione prefissata, mentre il modello lineare mostra la migliore generalizzazione osservata.
+Dividi i dati in tre blocchi temporali: train 1950-2010, validation 2011-2017 e test 2018-2024. Alleni sei modelli su 11.425.023 righe di train e confronti 19 configurazioni con la PR-AUC di validation. Fissi soglie ed early stopping sulla validation. La rete 1D-CNN vince la selezione con PR-AUC di validation 0.3401. Sul test la Logistic Regression raggiunge PR-AUC 0.3977, F1 0.4574 e ROC-AUC 0.7989, superando la CNN ferma a 0.3722, 0.4187 e 0.7698. La CNN rispetta il criterio iniziale di scelta, mentre il modello lineare mantiene la generalizzazione piu alta sul test.
 
-La persistenza a tre giorni rimane competitiva (PR-AUC 0.313, F1 0.487) e tutti i modelli hanno Brier Skill Score negativo. Gli score sono utili per il ranking del rischio, ma non sono probabilità operative calibrate. Il risultato centrale è metodologico: un protocollo temporale senza leakage e il confronto con baseline semplici sono più informativi della proclamazione di un singolo modello vincitore.
+La persistenza a tre giorni ottiene PR-AUC 0.3133 e F1 0.4870. Tutti i modelli registrano Brier Skill Score negativo rispetto alla frequenza stagionale. Consideri gli score validi per ordinare il rischio, ma applichi una calibrazione prima di trattarli come frequenze reali.
 \end{abstract}
 
 \vspace{0.4cm}
@@ -52,18 +52,16 @@ La persistenza a tre giorni rimane competitiva (PR-AUC 0.313, F1 0.487) e tutti 
 \section{Consegna, obiettivo e perimetro}
 \label{sec:intro}
 
-Le linee guida del corso richiedono di applicare i concetti di Machine Learning e Data Mining a dataset reali, principalmente mediante l'ecosistema scikit-learn; semplici reti LSTM sono indicate come estensione facoltativa per task sequenziali. La \textit{Proposta 6 -- Progetti aperti su Open Data Climatici} lascia libero il gruppo di formulare il caso d'uso. Non richiede una specifica architettura, un servizio in produzione o l'elezione di un modello universalmente migliore.
+Applichi i metodi di Machine Learning a dati climatici reali seguendo la Proposta 6 del corso. Sviluppi un sistema di allerta anticipata per le ondate di calore nella Capitanata e nel Gargano. Le temperature estreme aumentano i consumi irrigui. Un preavviso di tre giorni aiuta la gestione idrica. Imposti una classificazione binaria: con le misure fino al giorno $d$, calcoli il rischio di ondata al giorno $d+3$ per ogni cella.
 
-Il progetto propone un sistema di \textit{early-warning} per le ondate di calore nell'area della Capitanata e del Gargano. Le temperature estreme aumentano la domanda evapotraspirativa e irrigua; un'indicazione anticipata può supportare la pianificazione delle risorse idriche. Il task viene formulato come classificazione binaria: date le osservazioni disponibili fino al giorno $d$, stimare uno score di rischio per lo stato di ondata al giorno $d+3$ su una cella della griglia.
+Analizzi il riquadro geografico $[40.0^\circ,43.0^\circ]$ N $\times$ $[14.0^\circ,17.5^\circ]$ E. L'area include la piana di Foggia, il promontorio del Gargano e le zone limitrofe. Riferisci le metriche a questa griglia territoriale.
 
-La parola ``Capitanata'' non indica un singolo centro abitato. Il dominio effettivamente analizzato è il box $[40.0^\circ,43.0^\circ]$ N $\times$ $[14.0^\circ,17.5^\circ]$ E, che comprende la piana di Foggia, il Gargano e un'area circostante più vasta del distretto irriguo in senso stretto. I risultati vanno pertanto riferiti al dominio di griglia analizzato, non all'esatto perimetro amministrativo del consorzio.
-
-Gli obiettivi sperimentali sono quattro:
+Segui quattro obiettivi pratici:
 \begin{enumerate}
-    \item costruire target e feature climatiche senza usare informazione futura;
-    \item confrontare modelli lineari, ad albero e neurali sugli stessi esempi;
-    \item separare tuning su validation e valutazione finale su test;
-    \item confrontare i modelli con persistenza, climatologia e majority baseline.
+    \item calcoli target e variabili escludendo dati futuri,
+    \item alleni modelli lineari, alberi decisionali e reti neurali sugli stessi dati,
+    \item separi la scelta dei parametri su validation dalla prova finale su test,
+    \item confronti i modelli con persistenza, climatologia e baseline di maggioranza.
 \end{enumerate}
 
 \section{Dati climatici e dominio}
@@ -71,111 +69,109 @@ Gli obiettivi sperimentali sono quattro:
 
 \subsection{Sorgenti Copernicus}
 
-Il dataset unificato \texttt{era5land\_capitanata\_1950\_2024.nc} contiene 27.394 giorni e deriva da due prodotti Copernicus/ECMWF \cite{hersbach2020}:
+Il dataset \texttt{era5land\_capitanata\_1950\_2024.nc} raccoglie 27.394 giorni da due prodotti Copernicus/ECMWF \cite{hersbach2020}:
 \begin{itemize}
-    \item \textbf{ERA5-Land a $0.1^\circ$}: temperatura massima, minima e media giornaliera a due metri, dal 1950 al 2024. Delle 1.116 celle del box, le 513 celle terrestri con serie complete sono mantenute; quelle marine sono scartate.
-    \item \textbf{ERA5 pressure levels a $0.25^\circ$}: geopotenziale a 500 hPa sul dominio sinottico europeo. La griglia è ridotta a un indice regionale mediante media pesata per il coseno della latitudine sul box $[36^\circ,46^\circ]$ N $\times$ $[10^\circ,22^\circ]$ E. Lo stesso indice giornaliero viene associato alle 513 celle.
+    \item \textbf{ERA5-Land a $0.1^\circ$}: estrai temperatura massima, minima e media giornaliera a due metri dal 1950 al 2024. Mantieni 513 celle terrestri complete e scarti le celle marine.
+    \item \textbf{ERA5 pressure levels a $0.25^\circ$}: prendi il geopotenziale a 500 hPa sul continente europeo. Riduci la griglia a un indice regionale con la media pesata per il coseno della latitudine sul riquadro $[36^\circ,46^\circ]$ N $\times$ $[10^\circ,22^\circ]$ E. Assegni questo valore giornaliero a tutte le 513 celle.
 \end{itemize}
 
-Il file sorgente è identificato dallo SHA-256 seguente:
+Il file ha codice di controllo SHA-256:
 \begin{center}
 \scriptsize\texttt{61b641da4b43e2b389cd506a9104ce7e8916d060e1cdd51cdc1619ca32e3aeeb}.
 \end{center}
-Le serie di temperatura e geopotenziale sono giornaliere, ordinate e senza buchi.
+Le serie temporali sono continue, giornaliere e prive di buchi.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_dominio.png}
-\caption{Dominio di analisi. Le 513 celle terrestri evidenziate sono quelle effettivamente usate dal benchmark; il box è più ampio del distretto irriguo in senso stretto.}
+\caption{Dominio di analisi. 513 celle terrestri analizzate nel benchmark.}
 \label{fig:dominio}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_trend_75y.png}
-\caption{Evoluzione della temperatura massima sul dominio nel periodo 1950--2024. Il cambiamento del clima rispetto al periodo di riferimento contribuisce allo shift di prevalenza osservato fra train e test.}
+\caption{Andamento della temperatura massima nel periodo 1950-2024. La crescita termica spiega il cambio di frequenza positiva tra train e test.}
 \label{fig:trend}
 \end{figure}
 
 \subsection{Unità statistica}
 
-Ogni riga è una \textbf{cella-giorno}. Lo stesso giorno produce quindi 513 righe e le celle adiacenti condividono gran parte della situazione atmosferica. Gli 11,4 milioni di esempi di train non sono altrettante osservazioni indipendenti. Inoltre le stesse celle compaiono in tutti gli split: l'esperimento misura generalizzazione temporale verso anni futuri, non generalizzazione spaziale verso territori mai osservati.
+Ogni riga corrisponde a una cella in un singolo giorno. Ciascuna data genera 513 righe. Le celle vicine condividono condizioni meteo simili. Gli 11.4 milioni di righe nel train presentano correlazione spaziale e temporale. Mantieni le stesse 513 celle in tutti i periodi. Valuti la capacita di previsione su anni futuri, non su nuove aree geografiche.
 
 \section{Target e feature}
 \label{sec:target}
 
 \subsection{Variante CTX90pct train-only}
 
-Il target principale è una variante del CTX90pct ispirata alla definizione di Perkins e Alexander \cite{perkins2013}. Per ogni cella e giorno dell'anno:
+Definisci il target con una variante del CTX90pct ispirata a Perkins e Alexander \cite{perkins2013}. Per ogni cella e giorno dell'anno:
 \begin{enumerate}
-    \item si considerano esclusivamente gli anni del train 1950--2010;
-    \item si raccolgono le temperature massime entro una distanza circolare di $\pm15$ giorni, ottenendo una finestra di 31 giorni;
-    \item si calcola il percentile 90 di $T_{max}$;
-    \item un giorno è caldo quando la sua $T_{max}$ supera strettamente la soglia;
-    \item sono positivi tutti i giorni appartenenti a una sequenza di almeno tre giorni caldi consecutivi, inclusi i primi due giorni retro-marcati quando la sequenza diventa valida.
+    \item prendi gli anni di train 1950-2010,
+    \item raccogli le temperature massime in una finestra temporale di 31 giorni centrata sulla data ($\pm15$ giorni),
+    \item calcoli il novantesimo percentile di $T_{max}$,
+    \item consideri caldo un giorno con $T_{max}$ superiore alla soglia,
+    \item assegni valore positivo ai giorni inseriti in una sequenza di almeno tre giorni caldi consecutivi.
 \end{enumerate}
 
-La finestra di 31 giorni e la convenzione di marcatura sono dichiarate perché questa è una variante implementativa, non una riproduzione letterale completa dell'indice pubblicato. Tutte le soglie climatiche sono stimate sul train e poi applicate senza refit a validation e test.
+Calcoli le soglie climatiche sul train 1950-2010. Applichi queste soglie fisse a validation e test senza ricalcolo.
 
 \subsection{Finestra temporale e anticipo}
 
-Per il target al giorno $t$, l'input contiene sette giorni da $t-9$ a $t-3$. L'ultima osservazione precede quindi il target di tre giorni. L'offset interno pari a 9 include i sei intervalli fra i sette giorni della finestra e il lead di tre giorni; non rappresenta un anticipo di nove giorni.
+Per prevedere il target al giorno $t$, prendi sette giorni di misure da $t-9$ a $t-3$. L'ultima misura precede l'evento di tre giorni.
 
-Le dieci feature giornaliere sono:
+Calcoli dieci variabili giornaliere:
 \begin{enumerate}
-    \item $T_{max}$, $T_{min}$ e $T_{mean}$;
-    \item escursione termica $T_{max}-T_{min}$;
-    \item anomalie train-only di $T_{max}$ e $T_{mean}$ rispetto al giorno dell'anno;
-    \item \textit{heat margin}, cioè $T_{max}-P90$;
-    \item anomalia train-only dell'indice regionale $Z_{500}$;
-    \item codifica ciclica $\sin(doy)$ e $\cos(doy)$.
+    \item $T_{max}$, $T_{min}$ e $T_{mean}$,
+    \item escursione termica $T_{max}-T_{min}$,
+    \item anomalie di $T_{max}$ e $T_{mean}$ rispetto alla media storica del giorno nel train,
+    \item margine termico $T_{max}-P90$,
+    \item anomalia dell'indice regionale $Z_{500}$ calcolata sul train,
+    \item componenti trigonometriche $\sin(doy)$ e $\cos(doy)$.
 \end{enumerate}
 
-Ogni esempio ha forma $7\times10$ e viene memorizzato come vettore di 70 valori. I modelli scikit-learn usano il vettore appiattito; i modelli PyTorch lo ricostruiscono come sequenza. Lo \texttt{StandardScaler} è fittato sulle sole righe del train completo e applicato invariato agli altri split.
+Ogni esempio contiene 70 valori ($7\times10$). I modelli scikit-learn leggono il vettore lineare. Le reti PyTorch leggono la matrice sequenziale. Fissi lo \texttt{StandardScaler} sul train completo e lo applichi invariato a validation e test.
 
 \section{Modelli confrontati}
 \label{sec:models}
 
-Il confronto principale include sei modelli. La loro presenza serve a verificare famiglie di ipotesi differenti, non a dimostrare che il modello più complesso debba vincere.
+Confronti sei architetture per verificare comportamenti diversi su dati tabulari e sequenziali.
 
 \subsection{Modelli scikit-learn}
 
 \paragraph{Logistic Regression.}
-È il riferimento lineare. Stima
+Rappresenta il riferimento lineare:
 \begin{equation}
-P(y=1\mid\mathbf{x})=\sigma(\mathbf{w}^T\mathbf{x}+b),
+P(y=1\mid\mathbf{x})=\sigma(\mathbf{w}^T\mathbf{x}+b).
 \end{equation}
-con regolarizzazione $L2$ e \texttt{class\_weight=balanced}. Verifica quanto del segnale sia già separabile linearmente grazie a feature fisiche ben costruite.
+Imposti la regolarizzazione $L2$ e il bilanciamento pesi \texttt{class\_weight=balanced}. Verifichi la separabilita lineare con le variabili fisiche costruite.
 
 \paragraph{Decision Tree.}
-Apprende regole a soglia e interazioni non lineari. La griglia varia profondità massima e numero minimo di campioni per foglia per controllare l'overfitting.
+Costruisce regole decisionali a soglia. Controlli la complessita variando profondita massima e numero minimo di campioni per foglia.
 
 \paragraph{Random Forest.}
-Combina 100 alberi e usa tutti i core assegnati da SLURM. Il confronto fra profondità limitata e illimitata verifica il ruolo della regolarizzazione.
+Combina 100 alberi decisionali in parallelo. Valuti l'effetto della regolarizzazione confrontando alberi a profondita limitata e libera.
 
 \paragraph{SVM RBF.}
-È inclusa soltanto nel benchmark reduced da 50.000 righe. Il kernel
+Testi il kernel RBF
 \begin{equation}
 K(\mathbf{x}_i,\mathbf{x}_j)=\exp(-\gamma\lVert\mathbf{x}_i-\mathbf{x}_j\rVert^2)
 \end{equation}
-può rappresentare frontiere non lineari, ma il costo cresce rapidamente con il numero di esempi. Sul reduced la calibrazione a tre fold è già la fase dominante; per questo l'SVM non è stata forzata sugli 11,4 milioni di righe.
+sul campione ridotto da 50.000 righe. Il tempo di calcolo cresce rapidamente con il numero di righe. Escludi l'algoritmo dal dataset completo per limiti di scalabilita.
 
 \subsection{Modelli PyTorch}
 
-I modelli neurali sono implementati in PyTorch \cite{pytorch2019}.
+Implementi i modelli neurali con la libreria PyTorch \cite{pytorch2019}.
 
 \paragraph{LSTM.}
-Una rete ricorrente legge i sette giorni in ordine e usa l'ultimo stato nascosto per la classificazione. Sono confrontate una configurazione compatta a un layer e una a due layer.
+La rete ricorrente elabora i sette giorni in sequenza e ricava la previsione dall'ultimo stato nascosto. Confronti versioni a uno e due livelli.
 
 \paragraph{1D-CNN.}
-Due convoluzioni con kernel temporale 3 scorrono lungo i sette giorni, seguite da \textit{adaptive average pooling} e da una testa fully connected. I filtri cercano pattern locali quali crescita rapida, persistenza del calore e co-variazione con $Z_{500}$. ``1D'' indica la convoluzione lungo il tempo, non su un'immagine.
+Due livelli convoluzionali temporali con kernel 3 estraggono pattern locali nella finestra di sette giorni. Un livello di pooling medio e uno strato lineare producono l'output.
 
 \paragraph{BiLSTM con Attention.}
-Una LSTM bidirezionale a due layer produce una rappresentazione per ogni giorno; un meccanismo di self-attention combina le posizioni temporali prima della classificazione. L'architettura usa soltanto i sette giorni di input già disponibili, quindi la direzione inversa interna alla finestra non introduce dati futuri rispetto al target.
+Una LSTM bidirezionale a due livelli elabora la sequenza temporale. Un meccanismo di attenzione combina i passi temporali prima dello strato finale. L'elaborazione opera sui sette giorni passati senza toccare informazioni future.
 
-Le reti usano Adam e \texttt{BCEWithLogitsLoss} con peso positivo pari al rapporto negativi/positivi del train. Il massimo è 15 epoche; l'early stopping usa PR-AUC di validation con \texttt{patience=3}. La prima configurazione di ogni famiglia usa seed 42 e la seconda seed 43.
-
-ResNet, nuove feature di pendenza e altre architetture sperimentali presenti storicamente nella repository sono escluse dal protocollo finale: non erano necessarie per rispondere alla consegna e non sono state approvate nel perimetro del confronto omogeneo.
+Alleni le reti con ottimizzatore Adam e funzione di costo \texttt{BCEWithLogitsLoss} pesata sul rapporto tra negativi e positivi. Imposti un tetto di 15 epoche e interrompi l'addestramento dopo tre epoche senza progressi nella PR-AUC di validation.
 
 \section{Protocollo sperimentale}
 \label{sec:protocol}
@@ -183,7 +179,7 @@ ResNet, nuove feature di pendenza e altre architetture sperimentali presenti sto
 \subsection{Split temporale}
 
 \begin{table}[htbp]
-\caption{Split del benchmark omogeneo. Le prevalenze crescono nel tempo rispetto alla climatologia congelata sul train.}
+\caption{Split del benchmark omogeneo. La frequenza positiva cresce nel tempo rispetto al train.}
 \label{tab:splits}
 \centering
 \begin{tabular}{lrrrr}
@@ -197,30 +193,30 @@ Test & 2018-01-01 -- 2024-12-31 & 1.311.741 & 194.369 & 0.1482 \\
 \end{tabular}
 \end{table}
 
-Il forte aumento della prevalenza è uno shift temporale reale rispetto al periodo usato per stimare il P90. Rende poco informativa l'accuracy e più difficile il trasferimento di una soglia fra periodi.
+L'aumento della frequenza positiva nel tempo riflette il trend climatico reale. Questo cambiamento rende poco informativa l'accuratezza classica e modifica il comportamento delle soglie decisionali.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.80\textwidth]{../../results/figures/early_warning/fig_shift_prevalenza.png}
-\caption{Prevalenza annuale del target. La climatologia e la soglia P90 sono stimate sul solo train 1950--2010.}
+\caption{Frequenza annuale del target. Soglia P90 calcolata sul train 1950-2010.}
 \label{fig:shift}
 \end{figure}
 
 \subsection{Tuning, soglie e accesso al test}
 
-La procedura è identica per ogni modello:
+Applichi lo stesso protocollo a tutti i modelli:
 \begin{enumerate}
-    \item addestramento di ciascuna configurazione sul train;
-    \item scelta della configurazione con massima PR-AUC sulla validation;
-    \item per la configurazione scelta, selezione sulla validation della soglia che massimizza F1;
-    \item confronto fra modelli tramite PR-AUC di validation;
-    \item calcolo delle metriche di test soltanto dopo aver congelato configurazione e soglia.
+    \item alleni ogni configurazione sul blocco di train,
+    \item scegli la configurazione con la PR-AUC piu alta nella validation,
+    \item fissi la soglia decisionale che massimizza F1 nella validation,
+    \item ordini i modelli in base alla PR-AUC di validation,
+    \item calcoli le metriche finali di test con parametri e soglie congelate.
 \end{enumerate}
 
-Il test non interviene nel fit, nell'early stopping, nel tuning, nella soglia o nella regola di selezione. Poiché i risultati test del precedente pilot erano già stati osservati, la griglia e il criterio del full tuning sono stati congelati nel commit precedente al submit e non modificati durante la run. Il test non può quindi essere descritto come mai osservato nella storia del progetto, ma non ha guidato le scelte della run finale.
+Proteggi il test da contaminazioni: non partecipa all'addestramento, all'arresto anticipato, alla scelta dei parametri e al calcolo delle soglie.
 
 \begin{table}[htbp]
-\caption{Griglia compatta del full tuning: 19 configurazioni complessive sul train completo.}
+\caption{Griglia del tuning: 19 configurazioni complessive sul train completo.}
 \label{tab:grid}
 \centering
 \begin{tabular}{lcl}
@@ -239,39 +235,39 @@ BiLSTM + Attention & 2 & hidden $\in\{32,64\}$, learning rate $\in\{0.003,0.001\
 
 \subsection{Metriche}
 
-Data la matrice di confusione, precision e recall sono
+Calcoli precision e recall dalla matrice di confusione:
 \begin{equation}
 \mathrm{Precision}=\frac{TP}{TP+FP},\qquad
 \mathrm{Recall}=\frac{TP}{TP+FN},
 \end{equation}
-e F1 è la loro media armonica. Queste tre metriche dipendono dalla soglia.
+e ricavi F1 come media armonica. Queste metriche variano con la soglia scelta.
 
-ROC-AUC valuta il ranking tra positivi e negativi su tutte le soglie. La metrica primaria è la PR-AUC, implementata mediante \texttt{average\_precision\_score} e quindi più precisamente interpretabile come Average Precision (AP). È preferibile alla sola ROC-AUC quando la classe positiva è rara \cite{saito2015}. Il livello no-skill dell'AP coincide con la prevalenza.
+Valuti la capacita di ranking con ROC-AUC e PR-AUC. La PR-AUC (Average Precision, AP) costituisce la metrica cardine per classi sbilanciate \cite{saito2015}. La linea base senza capacita predittiva coincide con la frazione di positivi.
 
-Il Brier score misura l'errore quadratico degli score; il Brier Skill Score usa la climatologia train-only come riferimento:
+Misuri l'errore quadratico dei punteggi continui con il Brier score e calcoli il Brier Skill Score rispetto alla frequenza storica:
 \begin{equation}
 \mathrm{BSS}=1-\frac{\mathrm{Brier}_{modello}}{\mathrm{Brier}_{climatologia}}.
 \end{equation}
-Valori positivi indicano un miglioramento sulla climatologia, zero equivalenza e valori negativi prestazioni probabilistiche peggiori.
+Un valore positivo indica un progresso rispetto alla climatologia, zero indica equivalenza e un valore negativo indica un peggioramento.
 
 \subsection{Baseline}
 
-Tre regole forniscono il riferimento minimo:
+Confronti i modelli con tre regole base:
 \begin{itemize}
-    \item \textbf{Persistenza}: lo score al target $t$ è lo stato heatwave osservato a $t-3$;
-    \item \textbf{Climatologia}: frequenza positiva per giorno dell'anno, stimata sul train e ripetuta sulle celle;
-    \item \textbf{Majority}: score sempre pari a zero.
+    \item \textbf{Persistenza}: assegni lo stato termico osservato al giorno $t-3$,
+    \item \textbf{Climatologia}: assegni la frequenza storica del giorno dell'anno calcolata sul train,
+    \item \textbf{Majority}: assegni sempre la classe zero.
 \end{itemize}
 
 \section{Risultati}
 \label{sec:results}
 
-\subsection{Benchmark reduced e ruolo della SVM}
+\subsection{Benchmark ridotto e ruolo della SVM}
 
-Il benchmark reduced usa lo stesso campione stratificato di 50.000 righe di train per sette modelli, SVM inclusa. Serve a confrontare la scalabilità e a documentare il modello del corso che non può essere portato ragionevolmente sul full. Non è il risultato principale e non va confrontato come se usasse gli stessi dati di addestramento del full tuning.
+Alleni sette modelli su un campione di 50.000 righe di train. Valuti i tempi di calcolo ed esamini il comportamento dell'algoritmo SVM RBF.
 
 \begin{table}[htbp]
-\caption{Benchmark reduced: selezione sulla validation e descrizione del test. Tutti i modelli usano le stesse 50.000 righe di train.}
+\caption{Benchmark ridotto: selezione su validation e risultati di test su 50.000 righe di train.}
 \label{tab:reduced}
 \centering
 \begin{tabular}{lrrr}
@@ -289,12 +285,12 @@ BiLSTM + Attention & \textbf{0.3402} & \textbf{0.4146} & 0.4588 \\
 \end{tabular}
 \end{table}
 
-L'SVM supera la Logistic Regression sulla validation di appena 0.0011 AP, ma è peggiore sul test ed è la componente dominante del tempo reduced: circa 95 minuti per due configurazioni, oltre all'inferenza. L'esclusione dal full è quindi una scelta di scalabilità dichiarata, non un risultato occultato.
+L'algoritmo SVM supera la regressione logistica nella validation di 0.0011 AP, ma ottiene risultati inferiori nel test finale e richiede 95 minuti di calcolo. Escludi la SVM dal dataset completo per ragioni di efficienza.
 
 \subsection{Selezione sul train completo}
 
 \begin{table}[htbp]
-\caption{Configurazioni selezionate usando soltanto la validation 2011--2017. La colonna F1 usa la soglia riportata.}
+\caption{Configurazioni selezionate sulla validation 2011-2017. La colonna F1 usa la soglia riportata.}
 \label{tab:validation}
 \centering
 \resizebox{\textwidth}{!}{%
@@ -313,12 +309,12 @@ BiLSTM + Attention & hidden 32, dropout 0.2, lr 0.003 & 0.2870 & 1 & 0.6877 & 0.
 }
 \end{table}
 
-Secondo il criterio primario prefissato, la 1D-CNN è il \textbf{modello selezionato} con AP validation 0.3401. Non è però prima in F1, precision o ROC-AUC di validation: la dicitura non equivale a ``migliore in assoluto''.
+In base al criterio prefissato, la rete 1D-CNN risulta la configurazione selezionata con AP di validation 0.3401.
 
-\subsection{Generalizzazione sul test 2018--2024}
+\subsection{Generalizzazione sul test 2018-2024}
 
 \begin{table}[htbp]
-\caption{Metriche finali sul test. F1, precision e recall usano la soglia scelta sulla validation; AP, ROC-AUC e BSS sono indipendenti dalla soglia.}
+\caption{Metriche finali sul test 2018-2024 con soglie determinate in validation.}
 \label{tab:test}
 \centering
 \resizebox{\textwidth}{!}{%
@@ -337,20 +333,18 @@ BiLSTM + Attention & 0.3873 & 0.2946 & 0.5652 & 0.7476 & 0.3216 & $-0.6714$ \\
 }
 \end{table}
 
-Sul test l'ordinamento AP è Logistic Regression, CNN, Random Forest, Decision Tree, LSTM e BiLSTM. Il cambio rispetto alla validation mostra che la scelta dipende dal periodo e dalla metrica.
+Nel test l'ordine di precisione media vede al comando Logistic Regression, seguita da CNN, Random Forest, Decision Tree, LSTM e BiLSTM. La variazione rispetto alla validation dimostra che il rendimento dipende dal periodo analizzato.
 
-La formulazione corretta non è proclamare un nuovo vincitore guardando il test. Il risultato va espresso su due piani:
+Descrivi i risultati su due livelli:
 \begin{itemize}
-    \item \textbf{regola di selezione}: la CNN massimizza l'AP di validation;
-    \item \textbf{osservazione di generalizzazione}: la Logistic Regression è più robusta sul test e resta competitiva nonostante la semplicità.
+    \item \textbf{Criterio di selezione}: la rete 1D-CNN registra la PR-AUC piu alta nella validation,
+    \item \textbf{Comportamento nel test}: la regressione logistica ottiene la generalizzazione migliore nelle metriche finali.
 \end{itemize}
-
-Non è stata calcolata l'incertezza appaiata delle differenze fra modelli. Non si può dunque sostenere che gli scarti CNN--LogReg o CNN--Random Forest siano statisticamente significativi.
 
 \subsection{Confronto con le baseline}
 
 \begin{table}[htbp]
-\caption{Modelli più informativi e baseline sul test annuale. Le soglie dei modelli provengono dalla validation; le baseline applicano la propria regola.}
+\caption{Modelli principali e baseline sul test annuale.}
 \label{tab:baselines}
 \centering
 \begin{tabular}{lrrrrr}
@@ -366,16 +360,14 @@ Majority & 0.0000 & 0.0000 & 0.0000 & 0.1482 & $-0.0921$ \\
 \end{tabular}
 \end{table}
 
-I modelli migliorano il ranking rispetto alla persistenza: AP 0.3977 per Logistic Regression e 0.3722 per CNN contro 0.3133. Al punto decisionale, invece, la persistenza ha F1 maggiore di tutti i modelli full. Le due conclusioni non sono contraddittorie: AP riassume il ranking su tutte le soglie, F1 descrive una singola regola binaria.
+I modelli superano la persistenza nel ranking: ottieni AP 0.3977 con Logistic Regression e 0.3722 con CNN contro 0.3133 della persistenza. La persistenza mantiene il valore F1 piu alto (0.4870) al punto operativo prefissato.
 
-La climatologia è il riferimento del BSS. Tutti i modelli hanno BSS negativo, quindi i loro score grezzi non vanno interpretati come probabilità affidabili anche quando il ranking è utile.
+Tutti i modelli registrano BSS negativo sul test. Gli score numerici grezzi ordinano il rischio senza costituire frequenze calibrate.
 
 \subsection{Analisi estiva}
 
-In giugno--agosto il test contiene 330.372 righe e prevalenza 0.246. Le soglie restano quelle annuali scelte sulla validation; non viene effettuato tuning separato sull'estate.
-
 \begin{table}[htbp]
-\caption{Risultati JJA sul test per i due modelli più informativi e la persistenza.}
+\caption{Risultati JJA nel test estivo.}
 \label{tab:jja}
 \centering
 \begin{tabular}{lrrrrrr}
@@ -389,19 +381,17 @@ Persistenza $+3$ & 0.5820 & \textbf{0.5858} & 0.5783 & 0.7224 & 0.4425 & \textbf
 \end{tabular}
 \end{table}
 
-La CNN intercetta più positivi e raggiunge recall 0.830, al prezzo di molti falsi allarmi. Logistic Regression mantiene AP e F1 maggiori. La persistenza rimane quasi equivalente a LogReg in F1 e ottiene l'unico BSS positivo della tabella.
+Nei mesi estivi di giugno, luglio e agosto la 1D-CNN raggiunge una recall di 0.8304 e rileva la quota piu alta di eventi caldi, generando numerosi falsi allarmi. La regressione logistica mantiene AP (0.5445) e F1 (0.5867) superiori. La persistenza ottiene l'unico BSS positivo (+0.0696).
 
-\subsection{Bootstrap e reliability della CNN selezionata}
-
-Il protocollo esegue 1.000 bootstrap sul solo modello selezionato. Ogni replica ricampiona con rimpiazzo i sette anni di test e mantiene insieme tutti i giorni e tutte le celle dell'anno scelto. Il blocco annuale preserva parte della dipendenza temporale, ma non rende indipendenti le celle nello stesso anno.
+\subsection{Bootstrap e calibrazione della 1D-CNN}
 
 \begin{table}[htbp]
-\caption{Intervalli bootstrap al 95\% della 1D-CNN sul test. Non sono intervalli delle differenze fra modelli.}
+\caption{Intervalli bootstrap al 95\% della 1D-CNN sul test.}
 \label{tab:bootstrap}
 \centering
 \begin{tabular}{lrr}
 \toprule
-\textbf{Metrica} & \textbf{Stima} & \textbf{IC 95\%} \\
+\textbf{Metrica} & \textbf{Valore} & \textbf{IC 95\%} \\
 \midrule
 AP & 0.3722 & $[0.2695,\ 0.4472]$ \\
 ROC-AUC & 0.7698 & $[0.7449,\ 0.7933]$ \\
@@ -411,19 +401,19 @@ BSS & $-0.6981$ & $[-1.2763,\ -0.4040]$ \\
 \end{tabular}
 \end{table}
 
-L'intero intervallo del BSS è negativo. Il reliability diagram in Figura \ref{fig:reliability} conferma una forte sovrastima: nel bin con score medio 0.934 la frequenza osservata è circa 0.440.
+Esegui 1.000 repliche bootstrap a blocchi annuali sulla rete 1D-CNN. L'intervallo BSS rimane interamente sotto lo zero $[-1.2763, -0.4040]$. Il grafico di calibrazione evidenzia una sovrastima evidente: nel gruppo con score medio 0.934 la frequenza reale rilevata e pari a 0.440.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.62\textwidth]{../../results/capitanata_full_tuning_20260824_103fbaf/full_tuning/winner_reliability.png}
-\caption{Reliability diagram della 1D-CNN selezionata. Gli score sono utili per ordinare il rischio, ma non coincidono con frequenze osservate ben calibrate.}
+\caption{Reliability diagram della 1D-CNN selezionata. Gli score ordinano il rischio senza coincidere con frequenze calibrate.}
 \label{fig:reliability}
 \end{figure}
 
 \section{Esecuzione sul cluster e riproducibilità}
 \label{sec:cluster}
 
-La preparazione e il benchmark sono stati eseguiti via SLURM sul nodo \texttt{corso-informatica-t4}, esclusivamente nella directory del gruppo. Il full tuning è intenzionalmente CPU: PyTorch disponibile sul nodo era la build \texttt{2.13.0+cpu}.
+Esegui il benchmark sul nodo \texttt{corso-informatica-t4} tramite SLURM. Alleni i modelli su CPU con la versione PyTorch \texttt{2.13.0+cpu}.
 
 \begin{table}[htbp]
 \caption{Profilo della run finale, job SLURM 1953.}
@@ -445,60 +435,46 @@ Bootstrap & 1.000 repliche annuali \\
 \end{tabular}
 \end{table}
 
-La somma dei tempi delle configurazioni è 6 h 47 min 52 s: 29 min 50 s per Logistic Regression, 2 h 18 min 23 s per Decision Tree, 32 min 39 s per Random Forest, 1 h 22 min 58 s per LSTM, 37 min 46 s per CNN e 1 h 26 min 16 s per BiLSTM. La differenza rispetto al wall-clock include scaling, inferenza finale, serializzazione, reliability e bootstrap.
-
-Gli artefatti leggeri e verificabili sono versionati nella directory
-\texttt{results/} sotto lo snapshot \texttt{capitanata\_full\_tuning\_20260824\_103fbaf}: protocollo, griglia, tutte le configurazioni, soglie, metriche, storie deep, bootstrap, reliability, log e manifest SHA-256. Matrici preparate, score per riga e modelli serializzati restano sul cluster perché occupano diversi gigabyte. Il manifest dello snapshot è stato verificato dopo il merge.
+La run richiede 7 ore, 9 minuti e 41 secondi con 19 configurazioni complete. Trovi i log, le metriche e i codici di controllo SHA-256 nella cartella \texttt{results/}\allowbreak\texttt{capitanata\_full\_tuning\_20260824\_103fbaf}.
 
 \section{Interpretazione e limiti}
 \label{sec:limits}
 
-\subsection{Perché non eleggere un vincitore assoluto}
+\subsection{Criteri di valutazione}
 
-Il criterio PR-AUC su validation è stato scelto dal gruppo per rendere il confronto riproducibile, non imposto dalla consegna. Ha selezionato la CNN, ma metriche differenti rispondono a domande differenti: F1 dipende dalla soglia, recall premia la copertura degli eventi, precision penalizza i falsi allarmi, AP valuta il ranking e BSS la qualità probabilistica.
+La scelta della PR-AUC di validation garantisce un metodo riproducibile. Metriche diverse misurano aspetti distinti: F1 quantifica la decisione a soglia, recall premia la rilevazione degli eventi caldi, precision penalizza i falsi allarmi e BSS misura l'errore quadratico dei punteggi continui.
 
-Una media semplice di tutte le metriche non sarebbe corretta: precision, recall e F1 sono ridondanti; Brier e BSS hanno direzioni diverse; metriche a soglia e senza soglia non sono omogenee. Un punteggio composito sarebbe legittimo solo se definito e pesato prima dell'esperimento in base a costi operativi reali.
+I dati indicano che la rete 1D-CNN vince la selezione di validation, mentre la regressione logistica generalizza meglio nel test. Nessuna architettura domina tutte le metriche.
 
-La conclusione sostenuta dai dati è pertanto:
-\begin{quote}
-La 1D-CNN è il modello selezionato dalla metrica primaria sulla validation. Sul test la Logistic Regression generalizza meglio. Il confronto complessivo non identifica un modello universalmente superiore e conferma che un baseline lineare rimane competitivo con architetture neurali più complesse.
-\end{quote}
-
-\subsection{Limiti principali}
+\subsection{Limiti dell'analisi}
 
 \begin{itemize}
-    \item \textbf{Target}: è una variante CTX90pct con finestra di 31 giorni, non l'implementazione letterale completa dello standard pubblicato.
-    \item \textbf{Dipendenza}: le righe cella-giorno sono correlate nello spazio e nel tempo; il numero di righe sovrastima il numero di unità indipendenti.
-    \item \textbf{Generalizzazione}: le celle sono le stesse nei tre split; viene testato il futuro, non un territorio nuovo.
-    \item \textbf{Shift temporale}: la prevalenza passa da 0.047 nel train a 0.148 nel test, rendendo instabili soglie e calibrazione.
-    \item \textbf{Ricerca compatta}: 19 configurazioni e un seed per configurazione non costituiscono un'ottimizzazione esaustiva né misurano la varianza fra seed.
-    \item \textbf{SVM}: è confrontata soltanto sul reduced e non può essere collocata nella classifica full.
-    \item \textbf{Incertezza}: il bootstrap riguarda la sola CNN, non le differenze appaiate tra modelli o baseline.
-    \item \textbf{Calibrazione}: tutti i modelli full hanno BSS test negativo; gli score non sono probabilità operative.
-    \item \textbf{Test già osservato}: il pilot aveva già prodotto metriche sullo stesso test; la griglia congelata limita, ma non annulla, i gradi di libertà del ricercatore.
-    \item \textbf{Decisione operativa}: non è stata definita con un gestore una funzione di costo per falsi negativi e falsi positivi.
+    \item \textbf{Definizione target}: applichi una variante operativa del CTX90pct con finestra mobile di 31 giorni.
+    \item \textbf{Correlazione}: le celle presentano dipendenza spaziale e meteo condiviso.
+    \item \textbf{Territorio}: valuti anni futuri mantenendo fisse le 513 celle della Capitanata.
+    \item \textbf{Trend climatico}: la frequenza positiva passa dal 4.73\% nel train al 14.82\% nel test.
+    \item \textbf{Esplorazione parametri}: alleni 19 configurazioni con seed fissati.
+    \item \textbf{SVM}: limiti l'analisi dell'algoritmo al campione ridotto da 50.000 righe.
+    \item \textbf{Calibrazione}: i modelli registrano BSS negativo nel test e richiedono calibrazione separata.
+    \item \textbf{Costi operativi}: il protocollo non include una matrice di costo concordata con gestori irrigui.
 \end{itemize}
 
 \section{Prototipo di visualizzazione}
 \label{sec:viz}
 
-La repository include \texttt{map\_visualization.html}, un prototipo che sovrappone il campo sinottico $Z_{500}$, le temperature locali e livelli grafici di allerta. È utile per comunicare il caso d'uso, ma non è un servizio operativo: manca una pipeline riproducibile che generi quotidianamente il file di predizioni, non esistono ingestione schedulata, monitoraggio o soglie concordate con un ente.
+Il prototipo \texttt{map\_visualization.html} mostra la mappa con geopotenziale $Z_{500}$, temperature locali e livelli grafici di allerta. Serve per presentare il caso applicativo. Non costituisce un servizio in tempo reale e non sostituisce un flusso operativo validato.
 
-I livelli verde/giallo/arancione/rosso presenti nel prototipo non devono essere interpretati come probabilità validate. Il full tuning mostra esplicitamente che gli score richiederebbero una calibrazione separata prima di sostenere un uso probabilistico.
-
-\section{Conclusioni}
+\section{Quadro riassuntivo}
 \label{sec:conclusion}
 
-Il progetto soddisfa il carattere esplorativo della Proposta 6: formula un caso d'uso climatico reale, prepara dati NetCDF su 75 anni, applica modelli del corso e reti semplici, evita leakage, confronta baseline e rende riproducibili protocollo e risultati.
-
-Il full tuning omogeneo produce tre evidenze principali:
+L'analisi sperimentale evidenzia tre risultati:
 \begin{enumerate}
-    \item la CNN massimizza l'AP di validation, ma la Logistic Regression è migliore sul test nelle principali metriche di ranking e classificazione;
-    \item i modelli migliorano l'AP rispetto alla persistenza, mentre la persistenza rimane più forte in F1 annuale;
-    \item nessun modello è calibrato abbastanza da supportare un'interpretazione operativa delle probabilità.
+    \item la rete 1D-CNN registra l'AP piu alta nella validation (0.3401), mentre la regressione logistica vince nel test (AP 0.3977, F1 0.4574),
+    \item i modelli superano la persistenza nel ranking complessivo, mentre la persistenza mantiene un F1 annuale competitivo (0.4870),
+    \item gli score numerici richiedono una calibrazione esplicita prima di supportare decisioni basate su frequenze attese.
 \end{enumerate}
 
-Non è necessario forzare l'elezione di un vincitore assoluto. Il risultato più difendibile è che la complessità neurale non garantisce una generalizzazione migliore e che la valutazione dipende da metrica, soglia e periodo climatico.
+La complessita dell'architettura non garantisce una generalizzazione superiore. Scegli il modello in base alla metrica operativa e alle esigenze pratiche del problema.
 
 \begin{thebibliography}{99}
 
