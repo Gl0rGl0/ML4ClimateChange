@@ -34,7 +34,7 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 | **5** | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 10.0s |
 | **6** | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.6s |
 
-![Grafico Benchmark Comparativo 6 Modelli](images/early_warning/models_comparison_benchmark.png)
+![Grafico Benchmark Comparativo 6 Modelli](results/figures/early_warning/models_comparison_benchmark.png)
 
 ---
 
@@ -53,18 +53,6 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 - A soglia fissa standard 0.5, i modelli lineari privi di calibrazione probabilistica (o fortemente sbilanciati) mostrano una Recall bassa.
 - Nell'applicazione reale (gestione irrigua), **un Falso Negativo** (mancata allerta di canicola → colture bruciate) **costa molto di più di un Falso Positivo** (allerta non verificata → lieve sovra-irrigazione). 
 - Abbassando la soglia operativa a $0.25 - 0.30$ (sezione 8 del notebook), tutti i modelli bilanciati raggiungono una Recall $> 80\%$.
-
----
-
-## 🌐 Visualizzazione Spazio-Temporale Interattiva
-
-L'interfaccia [`map_visualization.html`](map_visualization.html) permette di esplorare visivamente le predizioni ed i dati atmosferici:
-- **Griglia Sinottica Europea ($0.25^\circ$, 1.364 punti)**: Mappa di pressione geopotenziale $Z_{500}$ su tutta Europa per visualizzare la cupola anticiclonica.
-- **Griglia Capitanata ($0.1^\circ$, 513 punti)**: Temperature al suolo $T_{max}$, soglie $P90$ e stato delle allerte canicola (Verde/Giallo/Arancione/Rosso).
-- **Player Temporale**: Animazione giorno per giorno (es. estate 2022) con grafici e statistiche in tempo reale.
-
-![Mappa Sinottica Europa Z500](images/early_warning/z500_europe_synoptic_map.png)
-![Trend 75 Anni Capitanata](images/early_warning/capitanata_75y_temp_trend.png)
 
 ---
 
@@ -101,4 +89,4 @@ In Version 2 (`train_capitanata_models_v2.py`), sono state introdotte tre grandi
 | **5** | ⚡ **SVM (RBF Kernel)** | 0.018 | 0.009 | 0.479 | 0.09 | 0.756 | 0.402 | 543.6s |
 | **6** | 🌳 **Random Forest (100 trees)** | 0.003 | 0.001 | 0.452 | 0.07 | 0.729 | 0.366 | 3.4s |
 
-![Grafico Benchmark Comparativo Modelli V2](images/early_warning/models_v2_comparison_benchmark.png)
+![Grafico Benchmark Comparativo Modelli V2](results/figures/early_warning/models_v2_comparison_benchmark.png)
