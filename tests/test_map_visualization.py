@@ -1,88 +1,94 @@
-"""Test unitari per la generazione dati e coerenza della mappa di validazione (513 celle)."""
+"""Test unitari del payload retrospettivo usato dalla mappa Capitanata."""
+
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from src.visualization.generate_map_data import generate_map_dataset
+import numpy as np
+
+from src.visualization.generate_map_data import (
+    MODEL_LABELS,
+    _load_model_scores,
+    build_key_events,
+    decode_array,
+    encode_array,
+)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestMapVisualizationData(unittest.TestCase):
-    def setUp(self):
-        tmp_dir = Path(tempfile.gettempdir())
-        self.test_js = tmp_dir / "test_map_data.js"
-        self.test_json = tmp_dir / "test_map_data.json"
-
-    def tearDown(self):
-        if self.test_js.exists():
-            self.test_js.unlink()
-        if self.test_json.exists():
-            self.test_json.unlink()
-
-    def test_generate_map_dataset_structure(self):
-        # Genera piccolo intervallo di test (2022-2023)
-        data = generate_map_dataset(
-            start_year=2022,
-            end_year=2023,
-            output_js=self.test_js,
-            output_json=self.test_json,
+    def test_binary_array_round_trip_preserves_values_shape_and_dtype(self):
+        arrays = (
+            (np.array([[0.1, 0.5, 0.9], [1.0, 0.0, 0.25]], dtype=np.float32), "<f4"),
+            (np.array([[[5400, 5760], [5880, 6010]]], dtype=np.int16), "<i2"),
         )
+        for original, dtype in arrays:
+            with self.subTest(dtype=dtype):
+                encoded = encode_array(original, dtype)
+                decoded = decode_array(encoded)
+                self.assertEqual(encoded["encoding"], "base64")
+                self.assertEqual(encoded["shape"], list(original.shape))
+                self.assertEqual(decoded.dtype, np.dtype(dtype))
+                np.testing.assert_array_equal(decoded, original)
 
-        # Verifica chiavi principali
-        self.assertIn("metadata", data)
-        self.assertIn("dates", data)
-        self.assertIn("cells", data)
-        self.assertIn("z500_cells", data)
-        self.assertIn("model_predictions", data)
-        self.assertIn("key_events", data)
+    def test_model_scores_keep_date_major_cell_order(self):
+        n_dates = 3
+        n_cells = 2
+        selected_dates = np.array([0, 2])
+        thresholds = {
+            model: {"threshold": 0.2 + index * 0.1}
+            for index, model in enumerate(MODEL_LABELS)
+        }
 
-        # Verifica coerenza temporale
-        n_dates = len(data["dates"])
-        self.assertGreater(n_dates, 300)
-        self.assertEqual(data["dates"][0][:4], "2022")
-        self.assertEqual(data["dates"][-1][:4], "2023")
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_dir = Path(directory)
+            (artifact_dir / "selected_thresholds.json").write_text(
+                json.dumps({"models": thresholds}), encoding="utf-8"
+            )
+            expected = np.arange(n_dates * n_cells, dtype=np.float32) / 10
+            for model in MODEL_LABELS:
+                np.save(artifact_dir / f"scores_test_{model}.npy", expected)
 
-        # Verifica griglia celle (513 celle terrestri reali)
-        cells = data["cells"]
-        self.assertEqual(len(cells), 513)
-        for c in cells:
-            self.assertIn("lat", c)
-            self.assertIn("lon", c)
-            self.assertIn("bounds", c)
-            self.assertEqual(len(c["bounds"]), 2)
-            self.assertEqual(len(c["tmax"]), n_dates)
-            self.assertEqual(len(c["hw"]), n_dates)
-            self.assertEqual(len(c["thr"]), n_dates)
+            encoded, selected_thresholds, hashes = _load_model_scores(
+                artifact_dir, n_dates, n_cells, selected_dates
+            )
 
-        # Verifica modelli e predizioni
-        preds = data["model_predictions"]
-        first_date = data["dates"][0]
-        self.assertIn(first_date, preds)
-        self.assertIn("models", preds[first_date])
-        self.assertIn("ground_truth_in_3d", preds[first_date])
-        self.assertEqual(len(preds[first_date]["ground_truth_in_3d"]), len(cells))
+        expected_selected = expected.reshape(n_dates, n_cells)[selected_dates]
+        self.assertEqual(set(encoded), set(MODEL_LABELS))
+        self.assertEqual(set(hashes), set(MODEL_LABELS))
+        for model in MODEL_LABELS:
+            np.testing.assert_array_equal(decode_array(encoded[model]), expected_selected)
+            self.assertEqual(selected_thresholds[model], thresholds[model]["threshold"])
 
-        models = preds[first_date]["models"]
-        for m_name in ("op_model", "lstm", "rf", "svm", "logreg"):
-            self.assertIn(m_name, models)
-            self.assertEqual(len(models[m_name]), len(cells))
-            for cell_pred in models[m_name]:
-                if isinstance(cell_pred, dict):
-                    self.assertIn("prob", cell_pred)
-                    self.assertGreaterEqual(cell_pred["prob"], 0.0)
-                    self.assertLessEqual(cell_pred["prob"], 1.0)
-                else:
-                    self.assertIsInstance(cell_pred, (float, int))
-                    self.assertGreaterEqual(cell_pred, 0.0)
-                    self.assertLessEqual(cell_pred, 1.0)
+    def test_key_events_are_derived_from_observed_targets(self):
+        dates = np.arange(
+            np.datetime64("2023-06-01"), np.datetime64("2023-09-01"), dtype="datetime64[D]"
+        )
+        targets = np.zeros((len(dates), 4), dtype=np.uint8)
+        targets[10, :2] = 1
+        targets[40, :] = 1
 
-        # Verifica file scritti su disco
-        self.assertTrue(self.test_js.exists())
-        self.assertTrue(self.test_json.exists())
+        events = build_key_events(dates, targets, limit=3)
 
-        # Verifica che il JS inizi con window.CAPITANATA_MAP_DATA
-        js_text = self.test_js.read_text(encoding="utf-8")
-        self.assertTrue(js_text.startswith("window.CAPITANATA_MAP_DATA = {"))
+        self.assertLessEqual(len(events), 3)
+        self.assertEqual(events[0]["date"], "2023-07-11")
+        self.assertIn("4 celle su 4", events[0]["desc"])
+        self.assertTrue(all(event["split"] == "test" for event in events))
+
+    def test_dashboard_requires_real_schema_and_has_no_demo_fallback(self):
+        html = (REPO_ROOT / "src/visualization/map_visualization.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("mapData.metadata?.schema_version !== 2", html)
+        self.assertIn("mapData.model_scores", html)
+        self.assertIn("scoreAt(selectedModel", html)
+        self.assertIn("Score non calibrato vs target osservato", html)
+        self.assertNotIn("createFallbackData", html)
+        self.assertNotIn("model_predictions", html)
+        self.assertNotIn("z500_cells", html)
 
 
 if __name__ == "__main__":
