@@ -479,13 +479,6 @@ La 1D-CNN è il modello selezionato dalla metrica primaria sulla validation. Sul
     \item \textbf{Decisione operativa}: non è stata definita con un gestore una funzione di costo per falsi negativi e falsi positivi.
 \end{itemize}
 
-\section{Prototipo di visualizzazione}
-\label{sec:viz}
-
-La repository include \texttt{map\_visualization.html}, un prototipo che sovrappone il campo sinottico $Z_{500}$, le temperature locali e livelli grafici di allerta. È utile per comunicare il caso d'uso, ma non è un servizio operativo: manca una pipeline riproducibile che generi quotidianamente il file di predizioni, non esistono ingestione schedulata, monitoraggio o soglie concordate con un ente.
-
-I livelli verde/giallo/arancione/rosso presenti nel prototipo non devono essere interpretati come probabilità validate. Il full tuning mostra esplicitamente che gli score richiederebbero una calibrazione separata prima di sostenere un uso probabilistico.
-
 \section{Conclusioni}
 \label{sec:conclusion}
 
@@ -499,8 +492,6 @@ Il full tuning omogeneo produce tre evidenze principali:
 \end{enumerate}
 
 Non è necessario forzare l'elezione di un vincitore assoluto. Il risultato più difendibile è che la complessità neurale non garantisce una generalizzazione migliore e che la valutazione dipende da metrica, soglia e periodo climatico.
-
-Non sono necessarie altre run per completare la consegna. Eventuali estensioni --- calibrazione post-hoc sulla validation, bootstrap appaiato delle differenze, repliche multi-seed, validazione spaziale o soglie definite da costi operativi --- sono esperimenti aggiuntivi e richiedono una decisione esplicita del gruppo.
 
 \begin{thebibliography}{99}
 
