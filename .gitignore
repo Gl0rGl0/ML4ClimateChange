@@ -32,7 +32,6 @@ results/early_warning/*
 docs/paper/*.aux
 docs/paper/*.log
 docs/paper/*.out
-docs/paper/*.pdf
 docs/paper/*.nav
 docs/paper/*.snm
 docs/paper/*.synctex.gz

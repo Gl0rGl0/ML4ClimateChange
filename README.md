@@ -40,10 +40,9 @@ di griglia **ERA5-Land 0.1°** (513 celle di terra sul box `[N 43, W 14, S 40, E
 - **Confronto finale** — Logistic Regression, Decision Tree, Random Forest,
   LSTM, 1D-CNN e BiLSTM + Attention sul train completo; SVM RBF resta nel solo
   benchmark reduced da 50.000 righe per ragioni di scalabilita'.
-- **Output** — score binari, soglie scelte sulla validation, metriche, reliability
-  e mappe prototipali. I quattro livelli di allerta sono una visualizzazione del
-  prototipo: il full tuning mostra che gli score non sono ancora probabilita'
-  operative calibrate.
+- **Output** — score binari, soglie scelte sulla validation, metriche e reliability.
+  Il full tuning mostra che gli score non sono ancora probabilita' operative
+  calibrate.
 - **Feature chiave** — anomalia climatica (`tmax/tmean − clima(giorno)`), *heat-margin*
   (`tmax − soglia`) e soprattutto l'**anomalia di Z500** (geopotenziale 500 hPa): la firma del
   **blocco anticiclonico** associato alle ondate: e' un predittore sinottico
@@ -119,18 +118,6 @@ Lo script addestra e confronta 6 modelli:
 | ⚡ **SVM (RBF Kernel)** | 0.009 | 0.332 | 0.004 | 0.760 | 0.400 | 578.7s |
 | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 10.0s |
 | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.6s |
-
----
-
-## Visualizzazione Interattiva
-
-L'interfaccia [`src/visualization/map_visualization.html`](src/visualization/map_visualization.html) offre una visualizzazione spazio-temporale:
-- **Vista Sinottica Europea**: Mappa del geopotenziale $Z_{500}$ a $0.25^\circ$ per osservare l'Anticiclone Africano.
-- **Vista Localizzata Capitanata**: Griglia a $0.1^\circ$ con temperature $T_{max}$ e stato delle allerte canicola.
-- **Player Temporale**: Animazione giorno per giorno con grafici e statistiche.
-
-![Mappa Sinottica Europa Z500](results/figures/early_warning/z500_europe_synoptic_map.png)
-![Trend 75 Anni Capitanata](results/figures/early_warning/capitanata_75y_temp_trend.png)
 
 ---
 

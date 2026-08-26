@@ -6,7 +6,7 @@ Raccolta della documentazione tecnica, scientifica e operativa del progetto: pap
 
 ## Ownership
 
-- `docs/paper/` — sorgente LaTeX del paper (`paper_heatwave_capitanata.tex`), presentazione Beamer (`presentazione_heatwave_capitanata.tex`) e note di verifica numerica (`NOTA_VERIFICA_NUMERI.md`)
+- `docs/paper/` — sorgente LaTeX del paper (`paper_heatwave_capitanata.tex`), presentazione Beamer (`presentazione_heatwave_capitanata.tex`), note di verifica numerica (`NOTA_VERIFICA_NUMERI.md`) e glossario della presentazione (`GLOSSARIO_PRESENTAZIONE.md`)
 - `docs/runbooks/` — procedure operative per cluster SLURM, runbook di validazione e review metodologiche
 - `docs/tutorials/` — notebook e tutorial per onboarding ed esplorazione interattiva
 
