@@ -32,7 +32,6 @@ results/early_warning/*
 docs/paper/*.aux
 docs/paper/*.log
 docs/paper/*.out
-docs/paper/*.pdf
 docs/paper/*.nav
 docs/paper/*.snm
 docs/paper/*.synctex.gz
@@ -40,17 +39,7 @@ docs/paper/*.toc
 docs/paper/*.vrb
 docs/paper/*.fls
 docs/paper/*.fdb_latexmk
-documentazione/*.aux
-documentazione/*.log
-documentazione/*.out
-documentazione/*.pdf
-documentazione/*.nav
-documentazione/*.snm
-documentazione/*.synctex.gz
-documentazione/*.toc
-documentazione/*.vrb
-documentazione/*.fls
-documentazione/*.fdb_latexmk
+build/
 
 # eccezione: i log di valutazione citati dal paper come fonte dei numeri
 # (poche KB di testo, contengono comando, split e CI: servono alla riproducibilita')
