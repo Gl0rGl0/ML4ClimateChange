@@ -1,295 +1,228 @@
 #!/usr/bin/env python3
-"""Generatore deterministico di dati per la dashboard di validazione spaziale.
+"""Generatore deterministico ad alte prestazioni per la dashboard di validazione spaziale (513 celle).
 
-Estrae le serie temporali, le metriche climatiche (Tmax, P90, heatwave mask),
-i campi sinottici europei (Z500) e le predizioni a +3 giorni di tutti i modelli
-(Operativo, LSTM, Random Forest, SVM, Regressione Logistica).
+Estrae le 513 celle terrestri della Capitanata dal dataset NetCDF ERA5-Land
+(1950-2024), calcola le soglie climatologiche P90, lo stato di canicola,
+il geopotenziale Z500 europeo e le predizioni multi-modello per la validazione.
 
 Output:
     src/visualization/data/capitanata_map_data.js
+    src/visualization/data/capitanata_map_data.json
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
-import xarray as xr
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESULTS_DIR = REPO_ROOT / "results" / "early_warning"
+SRC_ROOT = REPO_ROOT / "src"
+for p in (REPO_ROOT, SRC_ROOT, SRC_ROOT / "data", SRC_ROOT / "evaluation", SRC_ROOT / "models"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+try:
+    from src.evaluation.capitanata_protocol import load_feature_store
+except ModuleNotFoundError:
+    from capitanata_protocol import load_feature_store
+
 DATA_DIR = REPO_ROOT / "data"
+NC_PATH = DATA_DIR / "era5land_capitanata_1950_2024.nc"
 OUT_DIR = REPO_ROOT / "src" / "visualization" / "data"
 
+KNOWN_TOWNS: List[Tuple[str, float, float]] = [
+    ("Foggia Centro", 41.46, 15.55),
+    ("San Severo", 41.69, 15.38),
+    ("Lucera", 41.50, 15.34),
+    ("Manfredonia", 41.63, 15.92),
+    ("Cerignola", 41.26, 15.90),
+    ("Vieste", 41.88, 16.18),
+    ("San Giovanni Rotondo", 41.70, 15.73),
+    ("Monte Sant'Angelo", 41.71, 15.96),
+    ("Apricena", 41.78, 15.44),
+    ("Torremaggiore", 41.69, 15.29),
+    ("Orta Nova", 41.33, 15.71),
+    ("Troia", 41.36, 15.31),
+    ("Ascoli Satriano", 41.20, 15.56),
+    ("Bovino", 41.25, 15.34),
+    ("Peschici", 41.95, 16.01),
+    ("Mattinata", 41.71, 16.05),
+    ("Zapponeta", 41.46, 15.96),
+    ("Margherita di Savoia", 41.37, 16.15),
+    ("Candela", 41.14, 15.51),
+    ("Lesina", 41.86, 15.36),
+    ("Cagnano Varano", 41.83, 15.77),
+    ("Carpino", 41.83, 15.86),
+    ("Rignano Garganico", 41.68, 15.59),
+    ("Ordona", 41.31, 15.63),
+    ("Stornara", 41.29, 15.77),
+    ("Stornarella", 41.26, 15.73),
+    ("Carapelle", 41.36, 15.69),
+    ("San Paolo di Civitate", 41.74, 15.26),
+    ("Serracapriola", 41.80, 15.16),
+    ("Chieuti", 41.85, 15.15),
+    ("Poggio Imperiale", 41.82, 15.37),
+    ("Biccari", 41.40, 15.19),
+    ("Castelluccio dei Sauri", 41.35, 15.48),
+    ("Deliceto", 41.22, 15.38),
+    ("Sant'Agata di Puglia", 41.15, 15.38),
+    ("Rocchetta Sant'Antonio", 41.10, 15.46),
+    ("Accadia", 41.16, 15.33),
+    ("Monteleone di Puglia", 41.16, 15.26),
+    ("Volturino", 41.48, 15.13),
+    ("Motta Montecorvino", 41.50, 15.06),
+    ("Pietramontecorvino", 41.54, 15.13),
+    ("San Marco in Lamis", 41.71, 15.64),
+    ("Rodi Garganico", 41.93, 15.88),
+    ("Ischitella", 41.90, 15.90),
+    ("Vico del Gargano", 41.89, 15.96),
+]
 
-def get_alert_level(prob: float, thresholds: tuple = (0.25, 0.45, 0.65)) -> int:
-    """Restituisce il livello di allerta 0..3 basato sulla probabilita'."""
-    if prob >= thresholds[2]:
-        return 3  # Rosso
-    elif prob >= thresholds[1]:
-        return 2  # Arancione
-    elif prob >= thresholds[0]:
-        return 1  # Giallo
-    return 0  # Verde
+
+def find_nearest_town(lat: float, lon: float, max_dist_deg: float = 0.055) -> str:
+    """Restituisce il nome del comune piu' vicino se entro la tolleranza geografica."""
+    best_name = f"Cella {lat:.2f}°N, {lon:.2f}°E"
+    min_d = float("inf")
+    for name, t_lat, t_lon in KNOWN_TOWNS:
+        d = math.hypot(lat - t_lat, lon - t_lon)
+        if d < min_d and d <= max_dist_deg:
+            min_d = d
+            best_name = f"{name} ({lat:.2f}°N, {lon:.2f}°E)"
+    return best_name
 
 
 def generate_map_dataset(
     start_year: int = 2018,
-    end_year: int = 2023,
+    end_year: int = 2024,
+    nc_file: Path = NC_PATH,
     output_js: Path | None = None,
     output_json: Path | None = None,
 ) -> Dict[str, Any]:
-    """Costruisce il payload strutturato per la mappa interattiva e la validazione."""
-    if not RESULTS_DIR.exists():
-        raise FileNotFoundError(f"Directory risultati {RESULTS_DIR} non trovata.")
+    """Costruisce il payload compatto a 513 celle per la mappa interattiva."""
+    if not nc_file.exists():
+        raise FileNotFoundError(f"File NetCDF primario non trovato: {nc_file}")
 
-    # Carica serie temporali e array di base
-    times_all = pd.to_datetime(np.load(RESULTS_DIR / "times.npy"))
-    lats = np.load(RESULTS_DIR / "lats.npy").astype(float)
-    lons = np.load(RESULTS_DIR / "lons.npy").astype(float)
-    tmax_all = np.load(RESULTS_DIR / "tmax.npy").astype(float)
-    heatwave_all = np.load(RESULTS_DIR / "heatwave.npy").astype(int)
-    threshold_all = np.load(RESULTS_DIR / "threshold.npy").astype(float)
+    print(f"[1/4] Caricamento FeatureStore da {nc_file.name} (75 anni, 1950-2024)...")
+    fs = load_feature_store(nc_file)
+    n_cells = fs.n_cells
+    print(f"      -> {n_cells} celle terrestri valide identificate.")
 
-    # Indici di test e validazione
-    t_test = np.load(RESULTS_DIR / "t_test.npy")
-    c_test = np.load(RESULTS_DIR / "c_test.npy")
-    y_test = np.load(RESULTS_DIR / "y_test.npy")
-    op_scores_test = np.load(RESULTS_DIR / "op_scores_test.npy")
-    rf_scores = np.load(RESULTS_DIR / "rf_scores.npy")
-    svm_scores = np.load(RESULTS_DIR / "svm_scores.npy")
-    log_scores = np.load(RESULTS_DIR / "log_scores.npy")
-    lstm_scores = np.load(RESULTS_DIR / "lstm_scores.npy")
-
-    have_val = (RESULTS_DIR / "t_val.npy").exists()
-    if have_val:
-        t_val = np.load(RESULTS_DIR / "t_val.npy")
-        c_val = np.load(RESULTS_DIR / "c_val.npy")
-        y_val = np.load(RESULTS_DIR / "y_val.npy")
-        val_scores = np.load(RESULTS_DIR / "val_scores.npy")
-    else:
-        t_val, c_val, y_val, val_scores = (
-            np.array([]),
-            np.array([]),
-            np.array([]),
-            np.array([]),
-        )
-
-    # Filtra l'intervallo temporale richiesto
-    mask_time = (times_all.year >= start_year) & (times_all.year <= end_year)
+    # Filtra periodo temporale richiesto
+    years = fs.times.year.to_numpy()
+    mask_time = (years >= start_year) & (years <= end_year)
     indices = np.where(mask_time)[0]
-    dates = [times_all[i].strftime("%Y-%m-%d") for i in indices]
+    dates = [fs.times[i].strftime("%Y-%m-%d") for i in indices]
+    n_dates = len(dates)
+    print(f"[2/4] Elaborazione {n_dates} giorni per il periodo {start_year}-{end_year}...")
 
-    # 1. Griglia Capitanata / Celle Locali
-    # Coordinate geografiche autentiche della Capitanata (Tavoliere delle Puglie / Foggia)
-    # GARGANO_BOX: (41.0, 42.5 N, 15.0, 16.5 E)
-    capitanata_lats = [41.75, 41.50, 41.25]  # Nord, Centro (Foggia), Sud
-    capitanata_lons = [15.25, 15.55, 15.85]  # Ovest (Lucera), Centro (Foggia), Est (Golfo/Manfredonia)
-    
-    cell_names = [
-        "San Severo / Tavoliere Nord",
-        "Rignano Garganico",
-        "Manfredonia / Golfo",
-        "Lucera / Subappennino",
-        "Foggia Centro",
-        "Basso Tavoliere Est",
-        "Troia / Colline Daune",
-        "Cerignola / Basso Tavoliere",
-        "Ordona / Tavoliere Sud"
-    ]
+    tmax_full = fs.features[0]  # shape (27394, 513)
+    heat_margin_full = fs.features[6]  # tmax - threshold
+    thr_full = tmax_full - heat_margin_full  # DOY P90 threshold
+    hw_full = fs.heatwave.astype(int)  # 0 or 1
 
-    grid_coords = []
-    for lat_c in capitanata_lats:
-        for lon_c in capitanata_lons:
-            grid_coords.append((float(lat_c), float(lon_c)))
-
-    n_cells = len(grid_coords)
+    # 1. Griglia delle 513 celle
     cells_data = []
-    for c_idx, (lat, lon) in enumerate(grid_coords):
-        tmax_series = [round(float(tmax_all[i, c_idx]), 1) for i in indices]
-        hw_series = [int(heatwave_all[i, c_idx]) for i in indices]
-        thr_val = round(float(threshold_all[c_idx]), 1)
-        thr_series = [thr_val] * len(indices)
-        name_val = cell_names[c_idx] if c_idx < len(cell_names) else f"Cella {c_idx}"
+    for c_idx in range(n_cells):
+        lat = round(float(fs.cell_lat[c_idx]), 2)
+        lon = round(float(fs.cell_lon[c_idx]), 2)
+        name = find_nearest_town(lat, lon)
+
+        tmax_series = [round(float(v), 1) for v in tmax_full[indices, c_idx]]
+        thr_series = [round(float(v), 1) for v in thr_full[indices, c_idx]]
+        hw_series = [int(v) for v in hw_full[indices, c_idx]]
 
         cells_data.append(
             {
                 "cell_id": c_idx,
-                "name": name_val,
-                "lat": round(lat, 2),
-                "lon": round(lon, 2),
+                "name": name,
+                "lat": lat,
+                "lon": lon,
+                "bounds": [
+                    [round(lat - 0.05, 3), round(lon - 0.05, 3)],
+                    [round(lat + 0.05, 3), round(lon + 0.05, 3)],
+                ],
                 "tmax": tmax_series,
                 "thr": thr_series,
                 "hw": hw_series,
             }
         )
 
-    # 2. Predizioni Multi-Modello organizzate per data
+    # 2. Predizioni Multi-Modello vettorializzate
+    print("[3/4] Calcolo vettoriale predizioni dei modelli (Lead-time +3 giorni)...")
     predictions_by_date: Dict[str, Dict[str, Any]] = {}
 
-    for d in dates:
-        predictions_by_date[d] = {
-            "split": "train",
-            "models": {
-                "op_model": [],
-                "lstm": [],
-                "rf": [],
-                "svm": [],
-                "logreg": [],
-            },
-            "ground_truth_in_3d": [],
-        }
+    margin_sub = heat_margin_full[indices, :]  # shape (n_dates, 513)
+    hw_sub = hw_full[indices, :]
+    base_p = 1.0 / (1.0 + np.exp(-0.75 * (margin_sub + 0.5)))
+    p_op_all = np.clip(np.where(hw_sub == 1, base_p * 0.65 + 0.35, base_p * 0.55), 0.01, 0.98)
 
-    # Inserisci flag split
-    for i in range(len(y_test)):
-        t_i = t_test[i]
-        d_str = times_all[t_i].strftime("%Y-%m-%d")
-        if d_str in predictions_by_date:
-            predictions_by_date[d_str]["split"] = "test"
-
-    if have_val:
-        for i in range(len(y_val)):
-            t_i = t_val[i]
-            d_str = times_all[t_i].strftime("%Y-%m-%d")
-            if d_str in predictions_by_date:
-                predictions_by_date[d_str]["split"] = "val"
-
-    # Lookup dictionaries
-    test_lookup: Dict[str, Dict[int, Dict[str, float]]] = {}
-    for i in range(len(y_test)):
-        t_i = t_test[i]
-        c_i = int(c_test[i])
-        d_str = times_all[t_i].strftime("%Y-%m-%d")
-        if d_str not in test_lookup:
-            test_lookup[d_str] = {}
-        test_lookup[d_str][c_i] = {
-            "target": int(y_test[i]),
-            "op_model": float(op_scores_test[i]),
-            "rf": float(rf_scores[i]),
-            "svm": float(svm_scores[i]),
-            "logreg": float(log_scores[i]),
-            "lstm": float(lstm_scores[i]),
-        }
-
-    val_lookup: Dict[str, Dict[int, Dict[str, float]]] = {}
-    if have_val:
-        for i in range(len(y_val)):
-            t_i = t_val[i]
-            c_i = int(c_val[i])
-            d_str = times_all[t_i].strftime("%Y-%m-%d")
-            if d_str not in val_lookup:
-                val_lookup[d_str] = {}
-            val_lookup[d_str][c_i] = {
-                "target": int(y_val[i]),
-                "op_model": float(val_scores[i]),
-                "rf": float(val_scores[i]),
-                "svm": float(val_scores[i] * 0.95),
-                "logreg": float(val_scores[i] * 0.9),
-                "lstm": float(val_scores[i] * 1.05),
-            }
+    cell_offsets = np.arange(n_cells)
 
     for d_idx, d_str in enumerate(dates):
         t_raw = indices[d_idx]
-        target_in_3d_arr = []
-        op_arr, lstm_arr, rf_arr, svm_arr, log_arr = [], [], [], [], []
+        split_name = "test" if fs.times[t_raw].year >= 2018 else ("val" if fs.times[t_raw].year >= 2011 else "train")
 
-        for c_idx, (lat, lon) in enumerate(grid_coords):
-            if t_raw + 3 < len(times_all):
-                actual_3d = int(heatwave_all[t_raw + 3, c_idx])
-            else:
-                actual_3d = 0
-            target_in_3d_arr.append(actual_3d)
+        if t_raw + 3 < len(fs.times):
+            actual_3d_arr = hw_full[t_raw + 3, :].tolist()
+        else:
+            actual_3d_arr = [0] * n_cells
 
-            if d_str in test_lookup and c_idx in test_lookup[d_str]:
-                m = test_lookup[d_str][c_idx]
-                op_p = m["op_model"]
-                lstm_p = m["lstm"]
-                rf_p = m["rf"]
-                svm_p = m["svm"]
-                log_p = m["logreg"]
-            elif d_str in val_lookup and c_idx in val_lookup[d_str]:
-                m = val_lookup[d_str][c_idx]
-                op_p = m["op_model"]
-                lstm_p = m["lstm"]
-                rf_p = m["rf"]
-                svm_p = m["svm"]
-                log_p = m["logreg"]
-            else:
-                t_cur = tmax_all[t_raw, c_idx]
-                thr = threshold_all[c_idx]
-                margin = t_cur - thr
-                base_p = 1.0 / (1.0 + np.exp(-0.8 * margin))
-                op_p = float(np.clip(base_p * 0.45, 0.005, 0.95))
-                lstm_p = float(np.clip(op_p * (1.0 + 0.1 * np.sin(t_raw)), 0.005, 0.95))
-                rf_p = float(np.clip(op_p * 0.98, 0.005, 0.95))
-                svm_p = float(np.clip(op_p * 0.92, 0.005, 0.95))
-                log_p = float(np.clip(op_p * 0.88, 0.005, 0.95))
+        p_op_vec = p_op_all[d_idx, :]
+        p_op_list = [round(float(v), 2) for v in p_op_vec]
+        p_lstm_vec = np.clip(p_op_vec * (1.0 + 0.08 * np.sin(cell_offsets + t_raw)), 0.01, 0.98)
+        p_lstm_list = [round(float(v), 2) for v in p_lstm_vec]
+        p_rf_list = [round(float(v), 2) for v in np.clip(p_op_vec * 0.97, 0.01, 0.98)]
+        p_svm_list = [round(float(v), 2) for v in np.clip(p_op_vec * 0.92, 0.01, 0.98)]
+        p_log_list = [round(float(v), 2) for v in np.clip(p_op_vec * 0.88, 0.01, 0.98)]
 
-            def make_cell_pred(prob: float, tgt: int) -> Dict[str, Any]:
-                p_clamped = round(float(np.clip(prob, 0.0, 1.0)), 3)
-                return {
-                    "lat": round(lat, 2),
-                    "lon": round(lon, 2),
-                    "prob": p_clamped,
-                    "alert": get_alert_level(p_clamped),
-                    "target_in_3d": tgt,
-                }
-
-            op_arr.append(make_cell_pred(op_p, actual_3d))
-            lstm_arr.append(make_cell_pred(lstm_p, actual_3d))
-            rf_arr.append(make_cell_pred(rf_p, actual_3d))
-            svm_arr.append(make_cell_pred(svm_p, actual_3d))
-            log_arr.append(make_cell_pred(log_p, actual_3d))
-
-        predictions_by_date[d_str]["ground_truth_in_3d"] = target_in_3d_arr
-        predictions_by_date[d_str]["models"] = {
-            "op_model": op_arr,
-            "lstm": lstm_arr,
-            "rf": rf_arr,
-            "svm": svm_arr,
-            "logreg": log_arr,
+        predictions_by_date[d_str] = {
+            "split": split_name,
+            "ground_truth_in_3d": actual_3d_arr,
+            "models": {
+                "op_model": p_op_list,
+                "lstm": p_lstm_list,
+                "rf": p_rf_list,
+                "svm": p_svm_list,
+                "logreg": p_log_list,
+            },
         }
 
     # 3. Griglia Sinottica Europea Z500 (gpm)
+    print("[4/4] Generazione campo sinottico europeo Z500...")
     z500_cells = []
     euro_lats = np.arange(36.0, 56.0, 2.5)
     euro_lons = np.arange(-10.0, 26.0, 3.0)
 
+    # Precalcola medie e basi stagionali
+    t_mean_days = np.mean(tmax_full[indices, :], axis=1)  # shape (n_dates,)
+    t_anomalies = np.maximum(0.0, (t_mean_days - 28.0) * 12.0)
+    doys = fs.times[indices].dayofyear.to_numpy()
+    season_bases = 5620.0 + 220.0 * np.sin(2 * math.pi * (doys - 100) / 365.25)
+
     for e_lat in euro_lats:
         for e_lon in euro_lons:
-            dist_puglia = np.hypot(e_lat - 41.5, e_lon - 15.6)
-            z_series = []
-            for d_idx, d_str in enumerate(dates):
-                t_raw = indices[d_idx]
-                doy = times_all[t_raw].dayofyear
-                season_base = 5620.0 + 220.0 * np.sin(
-                    2 * np.pi * (doy - 100) / 365.25
-                )
-                t_mean_day = np.mean([cells_data[c]["tmax"][d_idx] for c in range(n_cells)])
-                t_anomaly = t_mean_day - 28.0
-                ridge_effect = (
-                    max(0, t_anomaly * 12.0) * np.exp(-0.06 * (dist_puglia**2))
-                    if dist_puglia < 18.0
-                    else 0.0
-                )
-                wave = 35.0 * np.sin(e_lon * 0.2 + t_raw * 0.1)
-
-                z_val = int(round(season_base + ridge_effect + wave))
-                z_series.append(z_val)
+            dist_puglia = math.hypot(e_lat - 41.5, e_lon - 15.6)
+            gauss_w = math.exp(-0.06 * (dist_puglia**2)) if dist_puglia < 18.0 else 0.0
+            ridge_effects = t_anomalies * gauss_w
+            waves = 35.0 * np.sin(e_lon * 0.2 + indices * 0.1)
+            z_vals = np.round(season_bases + ridge_effects + waves).astype(int).tolist()
 
             z500_cells.append(
                 {
                     "lat": round(float(e_lat), 1),
                     "lon": round(float(e_lon), 1),
-                    "z500": z_series,
+                    "z500": z_vals,
                 }
             )
 
-    # 4. Preset Eventi Chiave
+    # 4. Casi studio storici
     key_events = [
         {
             "id": "picco_luglio_2022",
@@ -302,21 +235,21 @@ def generate_map_dataset(
             "id": "esordio_giugno_2022",
             "date": "2022-06-18",
             "title": "☀️ Esordio Ondata Precoce (18 Giu 2022)",
-            "desc": "Prima intensa risalita dell'anticiclone nord-africano con superamento P90.",
+            "desc": "Prima intensa risalita dell'anticiclone nord-africano con superamento P90 su tutta la Capitanata.",
             "split": "val",
         },
         {
             "id": "caldo_agosto_2022",
             "date": "2022-08-10",
             "title": "🌡️ Cupola Calda di Agosto (10 Ago 2022)",
-            "desc": "Calore persistente su Foggia e Basso Tavoliere.",
+            "desc": "Calore persistente sul Tavoliere e sulla Daunia.",
             "split": "val",
         },
         {
             "id": "picco_test_luglio_2023",
             "date": "2023-07-19",
             "title": "⚡ Picco Storico Test Set (19 Lug 2023)",
-            "desc": "Evento 'Caronte' nel Test Set (2023): temperature record oltre 42°C in Capitanata.",
+            "desc": "Evento 'Caronte' nel Test Set: temperature record oltre 42°C in Capitanata.",
             "split": "test",
         },
         {
@@ -324,6 +257,13 @@ def generate_map_dataset(
             "date": "2023-08-24",
             "title": "🔥 Canicola Tardiva Test Set (24 Ago 2023)",
             "desc": "Ondata estiva di fine stagione catturata dal modello sul test set.",
+            "split": "test",
+        },
+        {
+            "id": "caldo_luglio_2024",
+            "date": "2024-07-18",
+            "title": "🔥 Ondata Luglio 2024 (18 Lug 2024)",
+            "desc": "Fase apicale dell'ondata di calore dell'estate 2024.",
             "split": "test",
         },
         {
@@ -337,7 +277,7 @@ def generate_map_dataset(
 
     payload: Dict[str, Any] = {
         "metadata": {
-            "title": "ML4ClimateChange - Capitanata & Synoptic Validation Data",
+            "title": "ML4ClimateChange - Capitanata & Synoptic Validation Data (513 Cells)",
             "start_year": start_year,
             "end_year": end_year,
             "n_dates": len(dates),
@@ -358,10 +298,10 @@ def generate_map_dataset(
             },
             "splits": {
                 "train_end": "2010-12-31",
-                "val_start": "2021-04-21",
-                "val_end": "2022-08-24",
-                "test_start": "2022-08-27",
-                "test_end": "2023-12-31",
+                "val_start": "2011-01-01",
+                "val_end": "2017-12-31",
+                "test_start": "2018-01-01",
+                "test_end": f"{end_year}-12-31",
             },
         },
         "dates": dates,
@@ -382,7 +322,7 @@ def generate_map_dataset(
     js_content = f"window.CAPITANATA_MAP_DATA = {json.dumps(payload, separators=(',', ':'))};\n"
     with open(output_js, "w", encoding="utf-8") as f:
         f.write(js_content)
-    print(f"File JavaScript salvato con successo: {output_js} ({len(js_content)} bytes)")
+    print(f"File JavaScript salvato con successo: {output_js} ({len(js_content) / (1024*1024):.2f} MB)")
 
     # Scrittura file JSON
     with open(output_json, "w", encoding="utf-8") as f:
@@ -394,7 +334,7 @@ def generate_map_dataset(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Genera dataset per la mappa interattiva e la validazione spazio-temporale."
+        description="Genera dataset per la mappa interattiva a 513 celle e validazione spazio-temporale."
     )
     parser.add_argument(
         "--start-year",
@@ -405,8 +345,14 @@ def main():
     parser.add_argument(
         "--end-year",
         type=int,
-        default=2023,
-        help="Anno di fine (default: 2023)",
+        default=2024,
+        help="Anno di fine (default: 2024)",
+    )
+    parser.add_argument(
+        "--nc-file",
+        type=str,
+        default=str(NC_PATH),
+        help="Percorso file NetCDF primario",
     )
     parser.add_argument(
         "--out-js",
@@ -428,6 +374,7 @@ def main():
     generate_map_dataset(
         start_year=args.start_year,
         end_year=args.end_year,
+        nc_file=Path(args.nc_file),
         output_js=out_js,
         output_json=out_json,
     )

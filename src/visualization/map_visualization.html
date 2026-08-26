@@ -119,16 +119,19 @@
             position: relative;
         }
 
-        #map-left {
+        #pane-left {
             width: 100%;
             height: 100%;
         }
 
-        #map-right {
-            width: 100%;
-            height: 100%;
+        #pane-right {
             display: none;
             border-left: 2px solid var(--border-subtle);
+        }
+
+        #map-left, #map-right {
+            width: 100%;
+            height: 100%;
         }
 
         .map-title-tag {
@@ -672,8 +675,7 @@
             <span style="font-size: 0.80rem; font-weight: 500; color: var(--text-secondary); -webkit-text-fill-color: initial;">Validazione Spazio-Temporale Early-Warning (+3gg)</span>
         </div>
         <div class="top-badges">
-            <div class="badge-pill" id="badge-dataset-info">Dataset: ERA5-Land (Capitanata)</div>
-            <div class="badge-pill active-split" id="badge-split-mode">Split: Validation / Test</div>
+            <div class="badge-pill active-split" id="badge-split-mode">Split: Validation / Test (2018-2024)</div>
             <button class="badge-pill" style="cursor: pointer;" onclick="openHelpModal()">❓ Guida Metriche</button>
         </div>
     </header>
@@ -681,11 +683,11 @@
     <!-- Map Workspace (Single Map or Dual Map) -->
     <div id="map-container">
         <div class="map-pane" id="pane-left">
-            <div class="map-title-tag" id="tag-left">🔮 Previsione AI (t+3)</div>
+            <div class="map-title-tag" id="tag-left">🔮 Previsione (t+3)</div>
             <div id="map-left"></div>
         </div>
         <div class="map-pane" id="pane-right">
-            <div class="map-title-tag" id="tag-right">🎯 Verità a Terra (t+3)</div>
+            <div class="map-title-tag" id="tag-right">🎯 Realtà (t+3)</div>
             <div id="map-right"></div>
         </div>
     </div>
@@ -801,7 +803,7 @@
             <strong id="insp-hw-curr">--</strong>
         </div>
         <div class="stat-row" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
-            <span>Rischio Predetto AI (+3gg):</span>
+            <span>Rischio Predetto (+3gg):</span>
             <strong id="insp-prob" style="color: var(--accent-cyan);">-- %</strong>
         </div>
         <div class="stat-row">
@@ -964,7 +966,7 @@
             initPresets();
             initControls();
             drawTimelineTrack();
-            updateVisualization();
+            setAppMode('diagnostic');
 
             // Keyboard Shortcuts
             window.addEventListener('keydown', (e) => {
@@ -982,15 +984,25 @@
         function initMaps() {
             // Initialize Left Map (Centered on Capitanata / Foggia)
             mapLeft = L.map('map-left', { zoomControl: false }).setView([41.50, 15.55], 9);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            }).addTo(mapLeft);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '',
+                maxZoom: 16
             }).addTo(mapLeft);
             L.control.zoom({ position: 'bottomright' }).addTo(mapLeft);
 
             // Initialize Right Map (for Dual view, Centered on Capitanata / Foggia)
             mapRight = L.map('map-right', { zoomControl: false }).setView([41.50, 15.55], 9);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            }).addTo(mapRight);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '',
+                maxZoom: 16
             }).addTo(mapRight);
 
             // Synchronize maps pan & zoom
@@ -1031,31 +1043,54 @@
         function buildCellMarkers() {
             mapData.cells.forEach((cell, idx) => {
                 const cellLabel = cell.name || `Cella ${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
-                // Left Marker
-                const markerL = L.circleMarker([cell.lat, cell.lon], {
-                    radius: 9,
-                    fillColor: '#10b981',
-                    color: '#ffffff',
-                    weight: 1.5,
-                    fillOpacity: 0.95
-                });
-                markerL.bindTooltip(cellLabel, { direction: 'top', offset: [0, -8], className: 'custom-tooltip' });
-                markerL.on('click', () => selectCell(idx));
-                markerL.addTo(mapLeft);
-                leftCellMarkers.push(markerL);
+                const bounds = cell.bounds || [
+                    [cell.lat - 0.05, cell.lon - 0.05],
+                    [cell.lat + 0.05, cell.lon + 0.05]
+                ];
 
-                // Right Marker
-                const markerR = L.circleMarker([cell.lat, cell.lon], {
-                    radius: 9,
+                // Left Tile (Semi-transparent Rectangle)
+                const tileL = L.rectangle(bounds, {
+                    color: 'rgba(255, 255, 255, 0.20)',
+                    weight: 0.6,
                     fillColor: '#10b981',
-                    color: '#ffffff',
-                    weight: 1.5,
-                    fillOpacity: 0.95
+                    fillOpacity: 0.65
                 });
-                markerR.bindTooltip(cellLabel, { direction: 'top', offset: [0, -8], className: 'custom-tooltip' });
-                markerR.on('click', () => selectCell(idx));
-                markerR.addTo(mapRight);
-                rightCellMarkers.push(markerR);
+                tileL.bindTooltip(cellLabel, { direction: 'top', className: 'custom-tooltip', sticky: true });
+                tileL.on('click', () => selectCell(idx));
+                tileL.on('mouseover', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 2, color: '#38bdf8' });
+                    }
+                });
+                tileL.on('mouseout', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 0.6, color: 'rgba(255, 255, 255, 0.20)' });
+                    }
+                });
+                tileL.addTo(mapLeft);
+                leftCellMarkers.push(tileL);
+
+                // Right Tile (for Dual View)
+                const tileR = L.rectangle(bounds, {
+                    color: 'rgba(255, 255, 255, 0.20)',
+                    weight: 0.6,
+                    fillColor: '#10b981',
+                    fillOpacity: 0.65
+                });
+                tileR.bindTooltip(cellLabel, { direction: 'top', className: 'custom-tooltip', sticky: true });
+                tileR.on('click', () => selectCell(idx));
+                tileR.on('mouseover', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 2, color: '#38bdf8' });
+                    }
+                });
+                tileR.on('mouseout', function() {
+                    if (selectedCellIdx !== idx) {
+                        this.setStyle({ weight: 0.6, color: 'rgba(255, 255, 255, 0.20)' });
+                    }
+                });
+                tileR.addTo(mapRight);
+                rightCellMarkers.push(tileR);
             });
         }
 
@@ -1087,8 +1122,9 @@
                 currentDateIdx = peakIdx;
                 slider.value = peakIdx;
             }
-            // Default selected cell to Foggia Centro (idx 4)
-            selectedCellIdx = mapData.cells.length > 4 ? 4 : 0;
+            // Find default selected cell near Foggia Centro
+            const foggiaIdx = mapData.cells.findIndex(c => c.name && c.name.includes("Foggia"));
+            selectedCellIdx = foggiaIdx !== -1 ? foggiaIdx : 0;
         }
 
         // State Changers
@@ -1243,13 +1279,18 @@
                 const margin = tmax - thr;
                 const hwActual = cell.hw[currentDateIdx];
 
-                let cellPred = null;
+                let prob = 0.05;
                 if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
-                    cellPred = predInfo.models[selectedModel][idx];
+                    const mVal = predInfo.models[selectedModel][idx];
+                    prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
                 }
 
-                const prob = cellPred ? cellPred.prob : 0.05;
-                const target3d = cellPred ? cellPred.target_in_3d : 0;
+                let target3d = 0;
+                if (predInfo && predInfo.ground_truth_in_3d) {
+                    target3d = predInfo.ground_truth_in_3d[idx] ?? 0;
+                } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
+                    target3d = cell.hw[currentDateIdx + 3];
+                }
                 const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
 
                 if (diagStatus === 'TP') tpCount++;
@@ -1277,12 +1318,13 @@
                 }
 
                 const isSelected = idx === selectedCellIdx;
+                const isFilteredOut = activeFilter && activeFilter !== diagStatus;
+
                 leftCellMarkers[idx].setStyle({
                     fillColor: colorL,
-                    radius: isSelected ? dynRad * 1.35 : dynRad,
-                    color: isSelected ? '#ffffff' : 'rgba(255,255,255,0.4)',
-                    weight: isSelected ? 3 : 1,
-                    fillOpacity: opacityL
+                    color: isSelected ? '#ffffff' : (isFilteredOut ? 'transparent' : 'rgba(255, 255, 255, 0.20)'),
+                    weight: isSelected ? 2.5 : 0.6,
+                    fillOpacity: isSelected ? 0.90 : (isFilteredOut ? 0.08 : 0.65)
                 });
 
                 // Determine Right Marker Style (Dual View: Ground Truth t+3)
@@ -1290,10 +1332,9 @@
                     const colorR = target3d === 1 ? '#ef4444' : '#10b981';
                     rightCellMarkers[idx].setStyle({
                         fillColor: colorR,
-                        radius: isSelected ? dynRad * 1.35 : dynRad,
-                        color: isSelected ? '#ffffff' : 'rgba(255,255,255,0.4)',
-                        weight: isSelected ? 3 : 1,
-                        fillOpacity: 0.95
+                        color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.20)',
+                        weight: isSelected ? 2.5 : 0.6,
+                        fillOpacity: isSelected ? 0.90 : 0.65
                     });
                 }
             });
@@ -1328,13 +1369,19 @@
             const hwActual = cell.hw[currentDateIdx];
 
             const predInfo = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
-            let cellPred = null;
+            let prob = 0.05;
             if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
-                cellPred = predInfo.models[selectedModel][selectedCellIdx];
+                const mVal = predInfo.models[selectedModel][selectedCellIdx];
+                prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
             }
 
-            const prob = cellPred ? cellPred.prob : 0.05;
-            const target3d = cellPred ? cellPred.target_in_3d : 0;
+            let target3d = 0;
+            if (predInfo && predInfo.ground_truth_in_3d) {
+                target3d = predInfo.ground_truth_in_3d[selectedCellIdx] ?? 0;
+            } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
+                target3d = cell.hw[currentDateIdx + 3];
+            }
+
             const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
 
             const cellName = cell.name || `Cella ${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
@@ -1446,7 +1493,7 @@
                 bar.style.background = "linear-gradient(to right, #3b82f6, #10b981, #f97316, #ef4444)";
                 ticks.innerHTML = "<span>TN (Normale)</span><span>TP (Successo)</span><span>FP (Falso)</span><span>FN (Mancato)</span>";
             } else if (activeMode === 'dual') {
-                title.innerText = "Rischio Previsione AI vs Verità";
+                title.innerText = "Rischio Previsione vs Verità";
                 bar.style.background = "linear-gradient(to right, #10b981, #eab308, #f97316, #ef4444)";
                 ticks.innerHTML = "<span>Basso (&lt;25%)</span><span>Giallo</span><span>Arancione</span><span>Rosso (&ge;65%)</span>";
             } else if (activeMode === 'tmax') {

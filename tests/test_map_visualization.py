@@ -1,5 +1,6 @@
-"""Test unitari per la generazione dati e coerenza della mappa di validazione."""
+"""Test unitari per la generazione dati e coerenza della mappa di validazione (513 celle)."""
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,8 +9,9 @@ from src.visualization.generate_map_data import generate_map_dataset
 
 class TestMapVisualizationData(unittest.TestCase):
     def setUp(self):
-        self.test_js = Path("/tmp/test_map_data.js")
-        self.test_json = Path("/tmp/test_map_data.json")
+        tmp_dir = Path(tempfile.gettempdir())
+        self.test_js = tmp_dir / "test_map_data.js"
+        self.test_json = tmp_dir / "test_map_data.json"
 
     def tearDown(self):
         if self.test_js.exists():
@@ -40,12 +42,14 @@ class TestMapVisualizationData(unittest.TestCase):
         self.assertEqual(data["dates"][0][:4], "2022")
         self.assertEqual(data["dates"][-1][:4], "2023")
 
-        # Verifica griglia celle
+        # Verifica griglia celle (513 celle terrestri reali)
         cells = data["cells"]
-        self.assertGreater(len(cells), 0)
+        self.assertEqual(len(cells), 513)
         for c in cells:
             self.assertIn("lat", c)
             self.assertIn("lon", c)
+            self.assertIn("bounds", c)
+            self.assertEqual(len(c["bounds"]), 2)
             self.assertEqual(len(c["tmax"]), n_dates)
             self.assertEqual(len(c["hw"]), n_dates)
             self.assertEqual(len(c["thr"]), n_dates)
@@ -55,17 +59,22 @@ class TestMapVisualizationData(unittest.TestCase):
         first_date = data["dates"][0]
         self.assertIn(first_date, preds)
         self.assertIn("models", preds[first_date])
+        self.assertIn("ground_truth_in_3d", preds[first_date])
+        self.assertEqual(len(preds[first_date]["ground_truth_in_3d"]), len(cells))
+
         models = preds[first_date]["models"]
         for m_name in ("op_model", "lstm", "rf", "svm", "logreg"):
             self.assertIn(m_name, models)
             self.assertEqual(len(models[m_name]), len(cells))
             for cell_pred in models[m_name]:
-                self.assertIn("prob", cell_pred)
-                self.assertIn("alert", cell_pred)
-                self.assertIn("target_in_3d", cell_pred)
-                self.assertGreaterEqual(cell_pred["prob"], 0.0)
-                self.assertLessEqual(cell_pred["prob"], 1.0)
-                self.assertIn(cell_pred["alert"], [0, 1, 2, 3])
+                if isinstance(cell_pred, dict):
+                    self.assertIn("prob", cell_pred)
+                    self.assertGreaterEqual(cell_pred["prob"], 0.0)
+                    self.assertLessEqual(cell_pred["prob"], 1.0)
+                else:
+                    self.assertIsInstance(cell_pred, (float, int))
+                    self.assertGreaterEqual(cell_pred, 0.0)
+                    self.assertLessEqual(cell_pred, 1.0)
 
         # Verifica file scritti su disco
         self.assertTrue(self.test_js.exists())
