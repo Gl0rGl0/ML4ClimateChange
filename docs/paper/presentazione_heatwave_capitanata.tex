@@ -124,7 +124,7 @@
       \key{Caso di studio (AI4WATER):}
       \begin{itemize}
         \item Anticipare i picchi termici per supportare la gestione irrigua.
-        \item Prototipo di visualizzazione spaziale delle allerte.
+        \item Dashboard retrospettiva per esplorare score e target reali sul test.
       \end{itemize}
   \end{columns}
 \end{frame}
@@ -619,23 +619,28 @@
 \end{frame}
 
 % -------------------------------------------------------------------------
-% SLIDE 19 (APPENDICE 5) — PROTOTIPO DI VISUALIZZAZIONE SPAZIALE
+% SLIDE 19 (APPENDICE 5) — DASHBOARD RETROSPETTIVA SUL TEST
 % -------------------------------------------------------------------------
-\begin{frame}{Appendice · Prototipo di visualizzazione spaziale}
+\begin{frame}{Appendice · Dashboard retrospettiva sul test}
+  \small
   \begin{columns}[T,onlytextwidth]
-    \column{0.58\textwidth}
+    \column{0.60\textwidth}
       \centering
       \includegraphics[width=\linewidth]{../../results/figures/early_warning/mappa2.png}
       \par\vspace{0.05cm}
-      \slidenote{Prototipo interattivo (\texttt{map\_visualization.html}) per l'ispezione delle 513 celle.}
+      \slidenote{Esempio reale: 1D-CNN, target 31 agosto 2020, soglia scelta sulla validation.}
 
-    \column{0.40\textwidth}
-      \key{Caratteristiche del prototipo:}
+    \column{0.38\textwidth}
+      \key{Cosa mostra:}
       \begin{itemize}
-        \item Sovrapposizione del campo sinottico europeo $Z_{500}$ e delle temperature locali della Capitanata;
-        \item Mappatura spaziale del rischio e visualizzazione delle allerte con anticipo di 3 giorni;
-        \item Strumento esplorativo per la comunicazione visiva e l'analisi diagnostica degli eventi estremi.
+        \item Score salvati dalla run finale per tutti i sei modelli sul test 2018--2024;
+        \item input $t-9,\ldots,t-3$, target CTX90pct osservato a $t$ e diagnostica TP/FP/FN/TN sulle 513 celle;
+        \item $T_{max}$, P90, margine termico e campo ERA5 $Z_{500}$ reale osservato a $t-3$.
       \end{itemize}
+
+      \begin{alertblock}{Interpretazione corretta}
+        Nessuna inferenza nel browser: è un audit retrospettivo. Gli score non sono probabilità calibrate e lo slider è solo esplorativo.
+      \end{alertblock}
   \end{columns}
 \end{frame}
 

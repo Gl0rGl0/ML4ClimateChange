@@ -119,7 +119,7 @@ Verificate direttamente sugli script, indipendentemente dai due problemi sopra:
 | §5.4: calibrazione **isotonica** | Il codice usa `CalibratedClassifierCV(method="sigmoid")`, cioè Platt. Il paper stesso a §3.1 scrive correttamente "calibrazione di Platt" |
 | Abstract: risultati «privi di *data leakage*» | L'`F1@Opt = 0.522` citato nell'abstract è ottenuto scegliendo la soglia sulle etichette di test (`train_capitanata_models_v2.py:414`) |
 | §2.2: Perkins & Alexander «±15 giorni» | ✅ **RISOLTO nel paper il 2026-08-23.** Il CTX90pct standard usa 15 giorni **totali** (±7); il codice usa ±15 = 31 giorni. Quantificato: le due varianti concordano sul 97.9% dei campioni giorno-cella, prevalenza 0.148 (±15) vs 0.164 (±7), −9.9% di positivi. Abstract e §2.2 ora dichiarano la variante, ed è stato aggiunto il paragrafo «Scostamento dichiarato rispetto all'indice pubblicato» (pag. 3). Nessun run rifatto: non serviva |
-| §6: la mappa web come componente del sistema | `map_visualization.html` non si avvia: richiede `data/capitanata_map_data.js`, che nessuno script versionato genera |
+| §6: la mappa web come componente del sistema | ✅ **RISOLTO il 2026-08-26.** Il generatore e il payload sono versionati. La dashboard usa gli score reali dei sei modelli della run finale, soglie validation-only, target test osservati e Z500 reale a t−3; non esegue inferenza nel browser |
 
 ---
 

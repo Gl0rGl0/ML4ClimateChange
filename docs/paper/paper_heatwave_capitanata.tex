@@ -459,10 +459,21 @@ I dati indicano che la rete 1D-CNN vince la selezione di validation, mentre la r
     \item \textbf{Costi operativi}: il protocollo non include una matrice di costo concordata con gestori irrigui.
 \end{itemize}
 
-\section{Prototipo di visualizzazione}
+\section{Dashboard retrospettiva di diagnostica}
 \label{sec:viz}
 
-Il prototipo \texttt{map\_visualization.html} mostra la mappa con geopotenziale $Z_{500}$, temperature locali e livelli grafici di allerta. Serve per presentare il caso applicativo. Non costituisce un servizio in tempo reale e non sostituisce un flusso operativo validato.
+Il viewer interattivo \texttt{map\_visualization.html} riproduce gli output reali del benchmark omogeneo sul test 2018--2024. Non esegue inferenza nel browser: carica gli score per cella e giorno salvati dalla run finale per i sei modelli, insieme alle soglie scelte esclusivamente sulla validation. Per ogni data target $t$ confronta quindi la decisione ottenuta dallo score con il CTX90pct osservato a $t$. Gli input che hanno prodotto quello score coprono $t-9,\ldots,t-3$; la dashboard calcola e mostra TP, FP, FN e TN sulle 513 celle del giorno selezionato.
+
+La vista permette di cambiare modello e di ispezionare $T_{max}$, soglia climatologica P90 e margine termico. Il livello sinottico mostra il campo ERA5 $Z_{500}$ realmente osservato a $t-3$, sottocampionato dalla griglia a $0.25^\circ$ per la sola resa grafica; nel benchmark il geopotenziale entra invece come indice regionale descritto nella Sezione~\ref{sec:data}. Gli score non sono probabilità calibrate. La soglia ufficiale di ciascun modello resta quella fissata sulla validation; le variazioni effettuate con lo slider hanno valore esclusivamente esplorativo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{../../results/figures/early_warning/mappa2.png}
+\caption{Dashboard retrospettiva sul test per il 31 agosto 2020. La diagnostica spaziale della 1D-CNN usa lo score reale della run finale, la soglia selezionata sulla validation e il target osservato al giorno $t$.}
+\label{fig:dashboard}
+\end{figure}
+
+La dashboard è uno strumento di audit e comunicazione dei risultati, non un servizio operativo in tempo reale. Un'estensione operativa richiederebbe acquisizione giornaliera dei dati, applicazione della pipeline di feature, caricamento degli artefatti del modello, inferenza automatica e calibrazione degli score. Questi componenti non rientrano nel perimetro della consegna.
 
 \section{Quadro riassuntivo}
 \label{sec:conclusion}
