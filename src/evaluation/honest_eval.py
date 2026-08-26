@@ -63,7 +63,7 @@ def pa_labels(tmax_da, train_end):
     """Label Perkins & Alexander 2013 via code/heatwave/labels.py.
 
     Lavora sulla griglia 3-D (time, lat, lon) PRIMA dello stack, perche' labels.py
-    ragiona per giorno-dell'anno su lat/lon. Ritorna (heatwave, soglia per giorno).
+    ragiona per giorno-dell'anno su lat/lon. Ritorna (heatwave, soglia per giorno)."""
     try:
         from src.data.labels import doy_percentile_climatology, hot_days, heatwave_mask
     except ModuleNotFoundError:

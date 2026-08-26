@@ -34,7 +34,7 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 | **5** | 🌲 **Decision Tree (depth=10)** | 0.452 | 0.326 | 0.740 | 0.711 | 0.398 | 10.0s |
 | **6** | 🌳 **Random Forest (100 trees)** | 0.007 | 0.418 | 0.004 | 0.735 | 0.379 | 3.6s |
 
-![Grafico Benchmark Comparativo 6 Modelli](images/early_warning/models_comparison_benchmark.png)
+![Grafico Benchmark Comparativo 6 Modelli](results/figures/early_warning/models_comparison_benchmark.png)
 
 ---
 
@@ -58,13 +58,13 @@ I 4 modelli del corso di Machine Learning ([`docs/`](docs)) + la rete neurale ri
 
 ## 🌐 Visualizzazione Spazio-Temporale Interattiva
 
-L'interfaccia [`map_visualization.html`](map_visualization.html) permette di esplorare visivamente le predizioni ed i dati atmosferici:
+L'interfaccia [`src/visualization/map_visualization.html`](src/visualization/map_visualization.html) permette di esplorare visivamente le predizioni ed i dati atmosferici:
 - **Griglia Sinottica Europea ($0.25^\circ$, 1.364 punti)**: Mappa di pressione geopotenziale $Z_{500}$ su tutta Europa per visualizzare la cupola anticiclonica.
 - **Griglia Capitanata ($0.1^\circ$, 513 punti)**: Temperature al suolo $T_{max}$, soglie $P90$ e stato delle allerte canicola (Verde/Giallo/Arancione/Rosso).
 - **Player Temporale**: Animazione giorno per giorno (es. estate 2022) con grafici e statistiche in tempo reale.
 
-![Mappa Sinottica Europa Z500](images/early_warning/z500_europe_synoptic_map.png)
-![Trend 75 Anni Capitanata](images/early_warning/capitanata_75y_temp_trend.png)
+![Mappa Sinottica Europa Z500](results/figures/early_warning/z500_europe_synoptic_map.png)
+![Trend 75 Anni Capitanata](results/figures/early_warning/capitanata_75y_temp_trend.png)
 
 ---
 
@@ -73,21 +73,21 @@ L'interfaccia [`map_visualization.html`](map_visualization.html) permette di esp
 ### Esecuzione Locale / Cluster
 ```bash
 # 1) Benchmark V1 (5 Modelli base)
-python train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
+python src/training/train_capitanata_models.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
 
 # 2) Benchmark V2 (Feature Slopes, ResNet1D + Attention, BiLSTM, Threshold Tuning)
-python train_capitanata_models_v2.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
+python src/training/train_capitanata_models_v2.py --data data/era5land_capitanata_1950_2024.nc --epochs 10
 
 # 3) Esecuzione sbatch su Cluster SLURM (CPU od NVIDIA Tesla T4 GPU)
-sbatch code/heatwave/train_models_cluster.sbatch
-sbatch code/heatwave/train_models_cluster_gpu.sbatch
+sbatch scripts/slurm/train_models_cluster.sbatch
+sbatch scripts/slurm/train_models_cluster_gpu.sbatch
 ```
 
 ---
 
 ## 🚀 Version 2 (V2): Benchmark Avanzato (ResNet1D + Attention, BiLSTM & Threshold Tuning)
 
-In Version 2 (`train_capitanata_models_v2.py`), sono state introdotte tre grandi innovazioni:
+In Version 2 (`src/training/train_capitanata_models_v2.py`), sono state introdotte tre grandi innovazioni:
 1. **Feature Slopes ($\Delta T / \Delta t$ e $\Delta Z_{500} / \Delta t$)**: Tassi di variazione termica e di accelerazione del geopotenziale.
 2. **Architetture Deep Learning V2**: `PyTorch ResNet1D + Self-Attention` e `PyTorch BiLSTM + Attention`.
 3. **Optimizzazione della Soglia Decisionale ($Th_{opt}$)**: Ricerca automatica della soglia che massimizza il punteggio F1 per problemi sbilanciati.
@@ -101,4 +101,4 @@ In Version 2 (`train_capitanata_models_v2.py`), sono state introdotte tre grandi
 | **5** | ⚡ **SVM (RBF Kernel)** | 0.018 | 0.009 | 0.479 | 0.09 | 0.756 | 0.402 | 543.6s |
 | **6** | 🌳 **Random Forest (100 trees)** | 0.003 | 0.001 | 0.452 | 0.07 | 0.729 | 0.366 | 3.4s |
 
-![Grafico Benchmark Comparativo Modelli V2](images/early_warning/models_v2_comparison_benchmark.png)
+![Grafico Benchmark Comparativo Modelli V2](results/figures/early_warning/models_v2_comparison_benchmark.png)
