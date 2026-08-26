@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ML4ClimateChange — Dashboard Interattiva di Validazione & Early-Warning</title>
+    <title>ML4ClimateChange — Diagnostica retrospettiva del test</title>
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     <!-- Google Fonts: Outfit & Inter -->
@@ -672,10 +672,10 @@
     <header class="top-navbar">
         <div class="brand-title">
             <span>🌍 ML4ClimateChange</span>
-            <span style="font-size: 0.80rem; font-weight: 500; color: var(--text-secondary); -webkit-text-fill-color: initial;">Validazione Spazio-Temporale Early-Warning (+3gg)</span>
+            <span style="font-size: 0.80rem; font-weight: 500; color: var(--text-secondary); -webkit-text-fill-color: initial;">Diagnostica retrospettiva · target t, ultimo input t−3</span>
         </div>
         <div class="top-badges">
-            <div class="badge-pill active-split" id="badge-split-mode">Split: Validation / Test (2018-2024)</div>
+            <div class="badge-pill active-split" id="badge-split-mode">Test finale 2018–2024 · job 1953</div>
             <button class="badge-pill" style="cursor: pointer;" onclick="openHelpModal()">❓ Guida Metriche</button>
         </div>
     </header>
@@ -683,11 +683,11 @@
     <!-- Map Workspace (Single Map or Dual Map) -->
     <div id="map-container">
         <div class="map-pane" id="pane-left">
-            <div class="map-title-tag" id="tag-left">🔮 Previsione (t+3)</div>
+            <div class="map-title-tag" id="tag-left">🔮 Score emesso con dati fino a t−3</div>
             <div id="map-left"></div>
         </div>
         <div class="map-pane" id="pane-right">
-            <div class="map-title-tag" id="tag-right">🎯 Realtà (t+3)</div>
+            <div class="map-title-tag" id="tag-right">🎯 Target osservato al giorno t</div>
             <div id="map-right"></div>
         </div>
     </div>
@@ -699,10 +699,10 @@
         </div>
         <div class="mode-grid">
             <button class="mode-btn active" id="btn-mode-diagnostic" onclick="setAppMode('diagnostic')">
-                <span>🎯 Validazione TP/FP</span>
+                <span>🎯 Diagnostica TP/FP</span>
             </button>
             <button class="mode-btn" id="btn-mode-dual" onclick="setAppMode('dual')">
-                <span>👥 Dual Map (Split)</span>
+                <span>👥 Score vs target</span>
             </button>
             <button class="mode-btn" id="btn-mode-tmax" onclick="setAppMode('tmax')">
                 <span>🌡️ Tmax (°C)</span>
@@ -721,24 +721,28 @@
                 <span>Modello di Machine Learning</span>
             </div>
             <select class="select-input" id="model-select" onchange="onModelChange(this.value)">
-                <option value="op_model" selected>Calibrated Random Forest (Operativo)</option>
-                <option value="lstm">LSTM Deep Learning (Sequenziale)</option>
-                <option value="rf">Random Forest Standard</option>
-                <option value="svm">Support Vector Machine (SVM)</option>
-                <option value="logreg">Logistic Regression (Baseline)</option>
+                <option value="logreg">Logistic Regression</option>
+                <option value="decision_tree">Decision Tree</option>
+                <option value="random_forest">Random Forest</option>
+                <option value="lstm">LSTM</option>
+                <option value="cnn" selected>1D-CNN · selezionata su validation</option>
+                <option value="bilstm_attention">BiLSTM + Attention</option>
             </select>
 
             <div class="threshold-row">
                 <span>Soglia Decisionale (&tau;):</span>
-                <span class="threshold-val" id="threshold-display">0.30</span>
+                <span class="threshold-val" id="threshold-display">0.721</span>
             </div>
-            <input type="range" id="threshold-slider" min="0.10" max="0.80" step="0.05" value="0.30" oninput="onThresholdChange(this.value)">
+            <input type="range" id="threshold-slider" min="0.00" max="1.00" step="0.001" value="0.721" oninput="onThresholdChange(this.value)">
+            <div id="threshold-source" style="font-size: 0.65rem; color: var(--text-muted); margin-top: 6px; line-height: 1.3;">
+                Soglia selezionata massimizzando F1 sulla validation 2011–2017.
+            </div>
         </div>
 
         <!-- Live Spatial Confusion Matrix Card -->
         <div class="diag-matrix-card">
             <div class="section-title">
-                <span>Matrice di Validazione (Giorno Corrente)</span>
+                <span>Diagnostica spaziale del giorno target</span>
                 <span id="active-filter-badge" style="font-size: 0.65rem; color: var(--accent-cyan); display: none;">Filtro attivo</span>
             </div>
             <div class="diag-grid">
@@ -768,7 +772,7 @@
 
         <!-- Preset Events & Navigation -->
         <div class="section-title">
-            <span>Casi di Studio & Picchi Canicola</span>
+            <span>Giorni selezionati dai target reali</span>
         </div>
         <div class="preset-list" id="preset-container">
             <!-- Populated dynamically from dataset -->
@@ -787,7 +791,7 @@
             <span id="insp-coord" style="font-size: 0.75rem; color: var(--text-secondary);">41.50°N, 15.55°E</span>
         </div>
         <div class="stat-row">
-            <span>Tmax Giorno Corrente:</span>
+            <span>Tmax al giorno target t:</span>
             <strong id="insp-tmax" style="color: #f87171;">-- °C</strong>
         </div>
         <div class="stat-row">
@@ -799,28 +803,28 @@
             <strong id="insp-margin">-- °C</strong>
         </div>
         <div class="stat-row">
-            <span>Stato Canicola Attuale:</span>
+            <span>Target CTX90pct osservato:</span>
             <strong id="insp-hw-curr">--</strong>
         </div>
         <div class="stat-row" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
-            <span>Rischio Predetto (+3gg):</span>
-            <strong id="insp-prob" style="color: var(--accent-cyan);">-- %</strong>
+            <span>Score emesso a t−3:</span>
+            <strong id="insp-prob" style="color: var(--accent-cyan);">--</strong>
         </div>
         <div class="stat-row">
-            <span>Esito Predizione a +3gg:</span>
+            <span>Esito alla soglia validation:</span>
             <strong id="insp-outcome">--</strong>
         </div>
 
-        <!-- 7-Day Lookback & 3-Day Forecast Sparkline -->
+        <!-- Seven model-input days and the observed target day -->
         <div class="sparkline-box">
-            <div class="sparkline-title">Profilo Temporale (Lookback 7gg &rarr; Lead +3gg)</div>
+            <div class="sparkline-title">Input reale t−9…t−3 → target t</div>
             <svg id="sparkline-svg" width="100%" height="80" viewBox="0 0 280 80" style="overflow: visible;"></svg>
         </div>
     </div>
 
     <!-- Dynamic Legend Bar -->
     <div class="glass-panel legend-panel" id="legend-box">
-        <div class="legend-title" id="legend-title">Scala Validazione Diagnostica</div>
+        <div class="legend-title" id="legend-title">Diagnostica del test alla soglia scelta</div>
         <div class="legend-bar" id="legend-bar" style="background: linear-gradient(to right, #3b82f6, #10b981, #f97316, #ef4444);"></div>
         <div class="legend-ticks" id="legend-ticks">
             <span>TN (Normale)</span>
@@ -835,8 +839,8 @@
         <div class="timeline-header">
             <div class="date-display-box">
                 <span>📅</span>
-                <span class="date-text" id="date-display">2022-07-25</span>
-                <span class="date-split-tag val" id="split-tag">Validation</span>
+                <span class="date-text" id="date-display">2023-07-19</span>
+                <span class="date-split-tag test" id="split-tag">Test Set</span>
             </div>
             <div class="player-controls">
                 <button class="btn-ctrl" title="Giorno precedente (Freccia Sinistra)" onclick="stepTime(-1)">◀</button>
@@ -859,14 +863,15 @@
     <!-- Help Modal -->
     <div class="modal-backdrop" id="help-modal" onclick="closeHelpModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <h3>Guida alla Validazione Spazio-Temporale</h3>
-            <p>Questa dashboard permette di valutare visivamente le predizioni di early-warning a <strong>+3 giorni</strong> per le ondate di calore in Capitanata:</p>
+            <h3>Guida alla diagnostica retrospettiva</h3>
+            <p>La dashboard usa gli <strong>score reali salvati dal full tuning sul cluster</strong>. Per il target al giorno <strong>t</strong>, ogni modello ha ricevuto sette giorni di input da t−9 a t−3. Gli score non sono probabilità calibrate.</p>
             <ul>
-                <li><strong style="color: var(--tp-color);">Vero Positivo (TP):</strong> Il modello ha previsto un rischio elevato (&ge; soglia) e la canicola si è effettivamente verificata a +3 giorni.</li>
-                <li><strong style="color: var(--fp-color);">Falso Positivo (FP):</strong> Il modello ha segnalato allerta ma la temperatura a +3 giorni è rimasta sotto soglia.</li>
-                <li><strong style="color: var(--fn-color);">Falso Negativo (FN):</strong> Canicola verificata a +3 giorni senza che il modello avesse emesso allarme.</li>
+                <li><strong style="color: var(--tp-color);">Vero Positivo (TP):</strong> score almeno pari alla soglia validation e target CTX90pct positivo al giorno t.</li>
+                <li><strong style="color: var(--fp-color);">Falso Positivo (FP):</strong> score sopra soglia ma target osservato negativo.</li>
+                <li><strong style="color: var(--fn-color);">Falso Negativo (FN):</strong> target positivo con score sotto soglia.</li>
                 <li><strong style="color: var(--tn-color);">Vero Negativo (TN):</strong> Condizione normale correttamente prevista.</li>
             </ul>
+            <p>Lo Z500 è il campo ERA5 reale osservato a t−3, convertito in gpm e sottocampionato dalla griglia sorgente a 0,25° per la sola visualizzazione.</p>
             <p><strong>Comandi rapidi da tastiera:</strong> Barra Spaziatrice per Play/Pausa; Frecce Sinistra/Destra per avanzare di un giorno.</p>
             <button class="modal-close-btn" onclick="closeHelpModal()">Ho capito</button>
         </div>
@@ -883,8 +888,8 @@
         let currentDateIdx = 0;
         let selectedCellIdx = 0;
         let activeMode = 'diagnostic'; // 'diagnostic', 'dual', 'tmax', 'z500', 'margin'
-        let selectedModel = 'op_model';
-        let decisionThreshold = 0.30;
+        let selectedModel = 'cnn';
+        let decisionThreshold = 0.720842719078064;
         let activeFilter = null; // 'TP', 'FP', 'FN', 'TN' or null
         let isPlaying = false;
         let playInterval = null;
@@ -893,15 +898,35 @@
         let mapLeft, mapRight;
         let leftCellMarkers = [], rightCellMarkers = [];
         let leftZ500Markers = [];
+        let decodedScores = {};
+        let decodedZ500 = null;
 
-        // Dynamic point radius based on zoom
-        function getDynRadius(base, mapInstance) {
-            const z = mapInstance.getZoom();
-            if (z <= 5) return Math.max(2, base * 0.35);
-            if (z <= 6) return Math.max(3.5, base * 0.5);
-            if (z <= 7) return Math.max(5, base * 0.7);
-            if (z <= 8) return Math.max(7, base * 0.9);
-            return base * 1.2;
+        function decodeBinaryArray(encoded) {
+            if (!encoded || encoded.encoding !== 'base64') {
+                throw new Error('Formato array binario non supportato');
+            }
+            const binary = atob(encoded.data);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            if (encoded.dtype === '<f4') return new Float32Array(bytes.buffer);
+            if (encoded.dtype === '<i2') return new Int16Array(bytes.buffer);
+            throw new Error(`Tipo array non supportato: ${encoded.dtype}`);
+        }
+
+        function hydrateBinaryData() {
+            Object.entries(mapData.model_scores).forEach(([model, encoded]) => {
+                decodedScores[model] = decodeBinaryArray(encoded);
+            });
+            decodedZ500 = decodeBinaryArray(mapData.z500_grid.values);
+        }
+
+        function targetSeriesIndex(dateIndex = currentDateIdx) {
+            return dateIndex + mapData.metadata.target_series_offset;
+        }
+
+        function scoreAt(model, dateIndex, cellIndex) {
+            const scores = decodedScores[model];
+            return scores[dateIndex * mapData.metadata.n_cells + cellIndex];
         }
 
         // Color helper functions
@@ -929,15 +954,16 @@
                    m >= -3.0 ? '#06b6d4' : '#3b82f6';
         }
 
-        function getProbRiskColor(p) {
-            return p >= 0.65 ? '#ef4444' :
-                   p >= 0.45 ? '#f97316' :
-                   p >= 0.25 ? '#eab308' : '#10b981';
+        function getScoreColor(score) {
+            return score >= 0.80 ? '#ef4444' :
+                   score >= 0.60 ? '#f97316' :
+                   score >= 0.40 ? '#eab308' :
+                   score >= 0.20 ? '#06b6d4' : '#10b981';
         }
 
         // Diagnostic Evaluation
-        function getDiagnosticStatus(prob, target, thr) {
-            const isPred = prob >= thr;
+        function getDiagnosticStatus(score, target, thr) {
+            const isPred = score >= thr;
             const isActual = target === 1;
             if (isPred && isActual) return 'TP';
             if (isPred && !isActual) return 'FP';
@@ -958,9 +984,13 @@
         // Initialization
         function initApp() {
             if (!mapData) {
-                console.warn("Dataset non trovato. Creazione dataset di fallback...");
-                mapData = createFallbackData();
+                document.body.innerHTML = '<div style="padding:32px;color:#f8fafc">Dataset reale della mappa non trovato. Avviare la pagina dalla repository completa.</div>';
+                throw new Error('capitanata_map_data.js non caricato');
             }
+            if (mapData.metadata?.schema_version !== 2) {
+                throw new Error('Versione del payload della mappa non compatibile');
+            }
+            hydrateBinaryData();
 
             initMaps();
             initPresets();
@@ -1027,16 +1057,24 @@
         }
 
         function buildZ500Markers() {
-            if (!mapData.z500_cells) return;
-            mapData.z500_cells.forEach(cell => {
-                const marker = L.rectangle([[cell.lat - 1.25, cell.lon - 1.5], [cell.lat + 1.25, cell.lon + 1.5]], {
-                    color: 'transparent',
-                    fillColor: '#3b82f6',
-                    fillOpacity: 0.0,
-                    weight: 0
+            const grid = mapData.z500_grid;
+            if (!grid) return;
+            const halfLat = grid.visualization_resolution_degrees[0] / 2;
+            const halfLon = grid.visualization_resolution_degrees[1] / 2;
+            grid.lats.forEach(lat => {
+                grid.lons.forEach(lon => {
+                    const marker = L.rectangle(
+                        [[lat - halfLat, lon - halfLon], [lat + halfLat, lon + halfLon]],
+                        {
+                            color: 'transparent',
+                            fillColor: '#3b82f6',
+                            fillOpacity: 0.0,
+                            weight: 0
+                        }
+                    );
+                    marker.addTo(mapLeft);
+                    leftZ500Markers.push(marker);
                 });
-                marker.addTo(mapLeft);
-                leftZ500Markers.push(marker);
             });
         }
 
@@ -1116,15 +1154,24 @@
             slider.max = mapData.dates.length - 1;
             slider.value = 0;
 
-            // Set default date to peak of summer 2022 if available
-            const peakIdx = mapData.dates.indexOf('2022-07-25');
+            const peakIdx = mapData.dates.indexOf('2023-07-19');
             if (peakIdx !== -1) {
                 currentDateIdx = peakIdx;
                 slider.value = peakIdx;
             }
-            // Find default selected cell near Foggia Centro
-            const foggiaIdx = mapData.cells.findIndex(c => c.name && c.name.includes("Foggia"));
-            selectedCellIdx = foggiaIdx !== -1 ? foggiaIdx : 0;
+            const selector = document.getElementById('model-select');
+            selector.value = selectedModel;
+            applyValidationThreshold(selectedModel);
+            // Select the model cell nearest to Foggia even when no grid centre
+            // falls within the conservative town-name tolerance.
+            selectedCellIdx = mapData.cells.reduce((bestIndex, cell, index, cells) => {
+                const distance = Math.hypot(cell.lat - 41.46, cell.lon - 15.55);
+                const bestDistance = Math.hypot(
+                    cells[bestIndex].lat - 41.46,
+                    cells[bestIndex].lon - 15.55
+                );
+                return distance < bestDistance ? index : bestIndex;
+            }, 0);
         }
 
         // State Changers
@@ -1162,12 +1209,24 @@
 
         function onModelChange(modelName) {
             selectedModel = modelName;
+            applyValidationThreshold(modelName);
             updateVisualization();
+        }
+
+        function applyValidationThreshold(modelName) {
+            decisionThreshold = mapData.metadata.model_thresholds[modelName];
+            const slider = document.getElementById('threshold-slider');
+            slider.value = decisionThreshold;
+            document.getElementById('threshold-display').innerText = decisionThreshold.toFixed(3);
+            document.getElementById('threshold-source').innerText =
+                'Soglia selezionata massimizzando F1 sulla validation 2011–2017.';
         }
 
         function onThresholdChange(val) {
             decisionThreshold = parseFloat(val);
-            document.getElementById('threshold-display').innerText = decisionThreshold.toFixed(2);
+            document.getElementById('threshold-display').innerText = decisionThreshold.toFixed(3);
+            document.getElementById('threshold-source').innerText =
+                'Soglia esplorativa modificata manualmente; non è quella selezionata dal protocollo.';
             updateVisualization();
         }
 
@@ -1245,53 +1304,39 @@
             if (!mapData || !mapData.dates) return;
 
             const dateStr = mapData.dates[currentDateIdx];
+            const seriesIdx = targetSeriesIndex();
             document.getElementById('date-display').innerText = dateStr;
 
-            // Split Tag
-            const predInfo = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
-            const splitName = predInfo ? predInfo.split : 'train';
             const splitTagEl = document.getElementById('split-tag');
-            splitTagEl.className = `date-split-tag ${splitName}`;
-            splitTagEl.innerText = splitName === 'test' ? 'Test Set' : splitName === 'val' ? 'Validation' : 'Train Split';
+            splitTagEl.className = 'date-split-tag test';
+            splitTagEl.innerText = 'Test Set';
 
             // 1. Render European Z500 synoptic layer
-            if (mapData.z500_cells && leftZ500Markers.length > 0) {
-                mapData.z500_cells.forEach((cell, idx) => {
-                    const z = cell.z500[currentDateIdx];
+            if (decodedZ500 && leftZ500Markers.length > 0) {
+                const gridCellsPerDate = leftZ500Markers.length;
+                leftZ500Markers.forEach((marker, idx) => {
+                    const z = decodedZ500[currentDateIdx * gridCellsPerDate + idx];
                     if (activeMode === 'z500') {
-                        leftZ500Markers[idx].setStyle({
+                        marker.setStyle({
                             fillColor: getZ500Color(z),
                             fillOpacity: 0.55
                         });
                     } else {
-                        leftZ500Markers[idx].setStyle({ fillOpacity: 0.0 });
+                        marker.setStyle({ fillOpacity: 0.0 });
                     }
                 });
             }
 
             // 2. Render Capitanata Cell Grid
             let tpCount = 0, fpCount = 0, fnCount = 0, tnCount = 0;
-            const dynRad = getDynRadius(8, mapLeft);
 
             mapData.cells.forEach((cell, idx) => {
-                const tmax = cell.tmax[currentDateIdx];
-                const thr = cell.thr[currentDateIdx];
+                const tmax = cell.tmax[seriesIdx];
+                const thr = cell.thr[seriesIdx];
                 const margin = tmax - thr;
-                const hwActual = cell.hw[currentDateIdx];
-
-                let prob = 0.05;
-                if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
-                    const mVal = predInfo.models[selectedModel][idx];
-                    prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
-                }
-
-                let target3d = 0;
-                if (predInfo && predInfo.ground_truth_in_3d) {
-                    target3d = predInfo.ground_truth_in_3d[idx] ?? 0;
-                } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
-                    target3d = cell.hw[currentDateIdx + 3];
-                }
-                const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
+                const target = cell.hw[seriesIdx];
+                const score = scoreAt(selectedModel, currentDateIdx, idx);
+                const diagStatus = getDiagnosticStatus(score, target, decisionThreshold);
 
                 if (diagStatus === 'TP') tpCount++;
                 else if (diagStatus === 'FP') fpCount++;
@@ -1300,15 +1345,11 @@
 
                 // Determine Left Marker Style
                 let colorL = '#3b82f6';
-                let opacityL = 0.95;
 
                 if (activeMode === 'diagnostic') {
                     colorL = getDiagnosticColor(diagStatus);
-                    if (activeFilter && activeFilter !== diagStatus) {
-                        opacityL = 0.15;
-                    }
                 } else if (activeMode === 'dual') {
-                    colorL = getProbRiskColor(prob);
+                    colorL = getScoreColor(score);
                 } else if (activeMode === 'tmax') {
                     colorL = getTmaxColor(tmax);
                 } else if (activeMode === 'margin') {
@@ -1327,9 +1368,9 @@
                     fillOpacity: isSelected ? 0.90 : (isFilteredOut ? 0.08 : 0.65)
                 });
 
-                // Determine Right Marker Style (Dual View: Ground Truth t+3)
+                // Determine Right Marker Style (Dual View: observed target at t)
                 if (activeMode === 'dual') {
-                    const colorR = target3d === 1 ? '#ef4444' : '#10b981';
+                    const colorR = target === 1 ? '#ef4444' : '#10b981';
                     rightCellMarkers[idx].setStyle({
                         fillColor: colorR,
                         color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.20)',
@@ -1345,14 +1386,15 @@
             document.getElementById('val-fn').innerText = fnCount;
             document.getElementById('val-tn').innerText = tnCount;
 
-            const precision = (tpCount + fpCount) > 0 ? (tpCount / (tpCount + fpCount) * 100).toFixed(0) : 0;
-            const recall = (tpCount + fnCount) > 0 ? (tpCount / (tpCount + fnCount) * 100).toFixed(0) : 0;
-            const pNum = parseFloat(precision) / 100, rNum = parseFloat(recall) / 100;
-            const f1 = (pNum + rNum) > 0 ? ((2 * pNum * rNum) / (pNum + rNum)).toFixed(2) : "0.00";
+            const precisionValue = (tpCount + fpCount) > 0 ? tpCount / (tpCount + fpCount) : 0;
+            const recallValue = (tpCount + fnCount) > 0 ? tpCount / (tpCount + fnCount) : 0;
+            const f1 = (precisionValue + recallValue) > 0
+                ? (2 * precisionValue * recallValue) / (precisionValue + recallValue)
+                : 0;
 
-            document.getElementById('val-precision').innerText = `${precision} %`;
-            document.getElementById('val-recall').innerText = `${recall} %`;
-            document.getElementById('val-f1').innerText = f1;
+            document.getElementById('val-precision').innerText = `${(precisionValue * 100).toFixed(1)} %`;
+            document.getElementById('val-recall').innerText = `${(recallValue * 100).toFixed(1)} %`;
+            document.getElementById('val-f1').innerText = f1.toFixed(3);
 
             updateInspector();
         }
@@ -1362,37 +1404,25 @@
             const cell = mapData.cells[selectedCellIdx];
             if (!cell) return;
 
-            const dateStr = mapData.dates[currentDateIdx];
-            const tmax = cell.tmax[currentDateIdx];
-            const thr = cell.thr[currentDateIdx];
-            const margin = (tmax - thr).toFixed(1);
-            const hwActual = cell.hw[currentDateIdx];
-
-            const predInfo = mapData.model_predictions ? mapData.model_predictions[dateStr] : null;
-            let prob = 0.05;
-            if (predInfo && predInfo.models && predInfo.models[selectedModel]) {
-                const mVal = predInfo.models[selectedModel][selectedCellIdx];
-                prob = typeof mVal === 'number' ? mVal : (mVal?.prob ?? 0.05);
-            }
-
-            let target3d = 0;
-            if (predInfo && predInfo.ground_truth_in_3d) {
-                target3d = predInfo.ground_truth_in_3d[selectedCellIdx] ?? 0;
-            } else if (cell.hw && cell.hw[currentDateIdx + 3] !== undefined) {
-                target3d = cell.hw[currentDateIdx + 3];
-            }
-
-            const diagStatus = getDiagnosticStatus(prob, target3d, decisionThreshold);
+            const seriesIdx = targetSeriesIndex();
+            const tmax = cell.tmax[seriesIdx];
+            const thr = cell.thr[seriesIdx];
+            const marginValue = tmax - thr;
+            const target = cell.hw[seriesIdx];
+            const score = scoreAt(selectedModel, currentDateIdx, selectedCellIdx);
+            const diagStatus = getDiagnosticStatus(score, target, decisionThreshold);
 
             const cellName = cell.name || `Cella ${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
             document.getElementById('insp-name').innerText = `📍 ${cellName}`;
             document.getElementById('insp-coord').innerText = `${cell.lat.toFixed(2)}°N, ${cell.lon.toFixed(2)}°E`;
-            document.getElementById('insp-tmax').innerText = `${tmax} °C`;
-            document.getElementById('insp-thr').innerText = `${thr} °C`;
-            document.getElementById('insp-margin').innerText = `${margin > 0 ? '+' + margin : margin} °C`;
-            document.getElementById('insp-hw-curr').innerHTML = hwActual === 1 ? '<span style="color:#ef4444; font-weight:700;">🔥 Canicola Attiva</span>' : '<span style="color:#10b981;">✅ Normale</span>';
+            document.getElementById('insp-tmax').innerText = `${tmax.toFixed(1)} °C`;
+            document.getElementById('insp-thr').innerText = `${thr.toFixed(1)} °C`;
+            document.getElementById('insp-margin').innerText = `${marginValue > 0 ? '+' : ''}${marginValue.toFixed(1)} °C`;
+            document.getElementById('insp-hw-curr').innerHTML = target === 1
+                ? '<span style="color:#ef4444; font-weight:700;">🔥 Target positivo</span>'
+                : '<span style="color:#10b981;">✅ Target negativo</span>';
 
-            document.getElementById('insp-prob').innerText = `${(prob * 100).toFixed(1)} %`;
+            document.getElementById('insp-prob').innerText = `${score.toFixed(3)} · non calibrato`;
             
             const outcomeLabels = {
                 'TP': '<span style="color:var(--tp-color); font-weight:700;">🟩 Vero Positivo (TP)</span>',
@@ -1408,54 +1438,43 @@
         function renderSparkline(cell) {
             const svg = document.getElementById('sparkline-svg');
             const w = 280, h = 80;
-            const lookback = 7;
-            const lead = 3;
+            const targetIdx = targetSeriesIndex();
+            const inputOffsets = mapData.metadata.input_offsets_days;
+            const indices = [...inputOffsets.map(offset => targetIdx + offset), targetIdx];
+            const values = indices.map(index => cell.tmax[index]);
+            const thresholds = indices.map(index => cell.thr[index]);
+            const minT = Math.min(20, ...values, ...thresholds) - 1;
+            const maxT = Math.max(42, ...values, ...thresholds) + 1;
 
-            const startIdx = Math.max(0, currentDateIdx - lookback);
-            const endIdx = Math.min(cell.tmax.length - 1, currentDateIdx + lead);
-            const pointsCount = endIdx - startIdx + 1;
-
-            if (pointsCount < 2) return;
-
-            const tSlice = cell.tmax.slice(startIdx, endIdx + 1);
-            const thrVal = cell.thr[currentDateIdx];
-            const minT = Math.min(20, ...tSlice, thrVal - 2);
-            const maxT = Math.max(42, ...tSlice, thrVal + 2);
-
-            const getX = (i) => (i / (pointsCount - 1)) * (w - 20) + 10;
+            const getX = (i) => (i / (indices.length - 1)) * (w - 20) + 10;
             const getY = (t) => h - 10 - ((t - minT) / (maxT - minT)) * (h - 20);
 
-            // Path for Tmax
+            // Input path stops at t-3; target t is intentionally disconnected.
             let pathD = '';
-            tSlice.forEach((t, i) => {
+            values.slice(0, -1).forEach((t, i) => {
                 const x = getX(i);
                 const y = getY(t);
                 pathD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
             });
-
-            // Threshold horizontal line
-            const thrY = getY(thrVal);
-            const currX = getX(currentDateIdx - startIdx);
+            const targetX = getX(indices.length - 1);
+            const targetValue = values[values.length - 1];
+            const targetThreshold = thresholds[thresholds.length - 1];
 
             svg.innerHTML = `
-                <!-- Threshold P90 Line -->
-                <line x1="10" y1="${thrY}" x2="${w - 10}" y2="${thrY}" stroke="#eab308" stroke-dasharray="3,3" stroke-width="1.5" />
-                <text x="${w - 15}" y="${thrY - 4}" fill="#eab308" font-size="9" text-anchor="end">P90 (${thrVal}°C)</text>
-
-                <!-- Current Day Vertical Marker -->
-                <line x1="${currX}" y1="5" x2="${currX}" y2="${h - 5}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2,2" />
-                <text x="${currX}" y="12" fill="#38bdf8" font-size="9" text-anchor="middle">Oggi (t)</text>
-
-                <!-- Tmax Curve -->
+                <!-- Seven real model-input days -->
                 <path d="${pathD}" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" />
-
-                <!-- Dots on Curve -->
-                ${tSlice.map((t, i) => {
+                ${values.slice(0, -1).map((t, i) => {
                     const x = getX(i);
                     const y = getY(t);
-                    const isToday = i === (currentDateIdx - startIdx);
-                    return `<circle cx="${x}" cy="${y}" r="${isToday ? 4.5 : 2.5}" fill="${isToday ? '#38bdf8' : (t >= thrVal ? '#ef4444' : '#ffffff')}" />`;
+                    return `<circle cx="${x}" cy="${y}" r="2.5" fill="${t >= thresholds[i] ? '#ef4444' : '#ffffff'}" />`;
                 }).join('')}
+                <text x="10" y="12" fill="#94a3b8" font-size="9">t−9</text>
+                <text x="${getX(indices.length - 2)}" y="${h - 2}" fill="#94a3b8" font-size="9" text-anchor="middle">t−3</text>
+
+                <!-- Observed target day, outside the model input -->
+                <line x1="${targetX}" y1="5" x2="${targetX}" y2="${h - 5}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2,2" />
+                <circle cx="${targetX}" cy="${getY(targetValue)}" r="4.5" fill="${targetValue >= targetThreshold ? '#ef4444' : '#38bdf8'}" />
+                <text x="${targetX}" y="12" fill="#38bdf8" font-size="9" text-anchor="end">target t</text>
             `;
         }
 
@@ -1471,14 +1490,14 @@
             const stepW = canvas.width / nDates;
 
             for (let i = 0; i < nDates; i++) {
-                let anyHw = false;
+                let positiveCount = 0;
+                const seriesIdx = targetSeriesIndex(i);
                 for (let c = 0; c < mapData.cells.length; c++) {
-                    if (mapData.cells[c].hw[i] === 1) {
-                        anyHw = true;
-                        break;
-                    }
+                    positiveCount += mapData.cells[c].hw[seriesIdx];
                 }
-                ctx.fillStyle = anyHw ? '#ef4444' : 'rgba(255,255,255,0.06)';
+                const prevalence = positiveCount / mapData.cells.length;
+                const alpha = positiveCount > 0 ? Math.min(1, 0.15 + prevalence * 2.5) : 0.06;
+                ctx.fillStyle = positiveCount > 0 ? `rgba(239,68,68,${alpha})` : 'rgba(255,255,255,0.06)';
                 ctx.fillRect(i * stepW, 0, Math.max(1, stepW), 6);
             }
         }
@@ -1489,13 +1508,13 @@
             const ticks = document.getElementById('legend-ticks');
 
             if (activeMode === 'diagnostic') {
-                title.innerText = "Validazione Diagnostica (+3gg)";
+                title.innerText = "Diagnostica retrospettiva sul test";
                 bar.style.background = "linear-gradient(to right, #3b82f6, #10b981, #f97316, #ef4444)";
                 ticks.innerHTML = "<span>TN (Normale)</span><span>TP (Successo)</span><span>FP (Falso)</span><span>FN (Mancato)</span>";
             } else if (activeMode === 'dual') {
-                title.innerText = "Rischio Previsione vs Verità";
+                title.innerText = "Score non calibrato vs target osservato";
                 bar.style.background = "linear-gradient(to right, #10b981, #eab308, #f97316, #ef4444)";
-                ticks.innerHTML = "<span>Basso (&lt;25%)</span><span>Giallo</span><span>Arancione</span><span>Rosso (&ge;65%)</span>";
+                ticks.innerHTML = "<span>0.0</span><span>0.2</span><span>0.4</span><span>0.6</span><span>0.8–1.0</span>";
             } else if (activeMode === 'tmax') {
                 title.innerText = "Temperatura Massima (°C)";
                 bar.style.background = "linear-gradient(to right, #2563eb, #0284c7, #d97706, #ea580c, #dc2626, #7f1d1d)";
@@ -1517,45 +1536,6 @@
         }
         function closeHelpModal() {
             document.getElementById('help-modal').style.display = 'none';
-        }
-
-        // Fallback demo data generator (guarantees standalone usability)
-        function createFallbackData() {
-            const dates = [];
-            for (let d = 1; d <= 92; d++) {
-                const dayStr = d < 31 ? `2022-06-${String(d).padStart(2,'0')}` :
-                               d < 62 ? `2022-07-${String(d-30).padStart(2,'0')}` :
-                                        `2022-08-${String(d-61).padStart(2,'0')}`;
-                dates.push(dayStr);
-            }
-            const cells = [
-                { lat: 45.0, lon: 9.0, tmax: dates.map((_, i) => 26 + 14 * Math.sin(i / 15)), thr: dates.map(() => 32.5), hw: dates.map((_, i) => (i >= 50 && i <= 60 ? 1 : 0)) },
-                { lat: 45.5, lon: 9.5, tmax: dates.map((_, i) => 27 + 15 * Math.sin(i / 15)), thr: dates.map(() => 33.0), hw: dates.map((_, i) => (i >= 50 && i <= 60 ? 1 : 0)) },
-                { lat: 46.0, lon: 10.0, tmax: dates.map((_, i) => 25 + 13 * Math.sin(i / 15)), thr: dates.map(() => 31.8), hw: dates.map((_, i) => (i >= 52 && i <= 58 ? 1 : 0)) }
-            ];
-            const preds = {};
-            dates.forEach((d, i) => {
-                const isPeak = (i >= 48 && i <= 58);
-                preds[d] = {
-                    split: i > 70 ? 'test' : 'val',
-                    models: {
-                        op_model: cells.map((c, ci) => ({
-                            prob: isPeak ? 0.75 : 0.10,
-                            alert: isPeak ? 3 : 0,
-                            target_in_3d: (i + 3 >= 50 && i + 3 <= 60) ? 1 : 0
-                        }))
-                    }
-                };
-            });
-            return {
-                metadata: { title: "Demo Fallback Dataset" },
-                dates: dates,
-                cells: cells,
-                model_predictions: preds,
-                key_events: [
-                    { date: "2022-07-25", title: "🔥 Picco Demo (25 Lug 2022)", desc: "Ondata storica benchmark" }
-                ]
-            };
         }
 
         // Initialize on DOM ready

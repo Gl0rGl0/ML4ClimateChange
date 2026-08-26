@@ -8,6 +8,7 @@ Suite di test automatici per verificare l'integrità del protocollo dati, l'asse
 
 - `tests/test_capitanata_protocol.py` — verifica confini di split (train/val/test), assenza di overlap/leakage e campionamento deterministico
 - `tests/test_capitanata_models.py` — test di istanziazione, forward pass e compatibilità delle architetture ML/DL
+- `tests/test_map_visualization.py` — verifica serializzazione binaria, ordine degli score e uso esclusivo dello schema retrospettivo reale
 
 ## Local Contracts
 
